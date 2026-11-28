@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Model training, holdout evaluation and SHAP explanations for COVID-EDA"
 requires-python = "==3.13.*"
 dependencies = [
-    "covid-common",
+    "covid-common[shap]",
     "hydra-core>=1.3.4",
     "imbalanced-learn>=0.14.2",
     "loguru>=0.7.3",

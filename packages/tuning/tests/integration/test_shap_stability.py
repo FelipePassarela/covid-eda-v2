@@ -1,0 +1,105 @@
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+import pytest
+from imblearn.pipeline import Pipeline
+from numpy.typing import NDArray
+from shap import Explanation
+from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression
+
+from covid_tuning.eval import OuterFoldResult, TuningEvaluationResult
+from covid_tuning.shap_stability import ShapStabilitySpec, calculate_shap_stability
+
+
+def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -> None:
+    X = pd.DataFrame(
+        {"shared": range(6), "first_only": range(2, 8), "second_only": range(4, 10)},
+        index=pd.Index(range(100, 106)),
+    )
+    y = pd.Series([0, 1, 0, 1, 0, 1], index=X.index)
+    first = np.arange(3, dtype=np.intp)
+    second = np.arange(3, 6, dtype=np.intp)
+    folds = (
+        _fit_fold(X, y, 1, train=first, test=second, drop="second_only"),
+        _fit_fold(X, y, 2, train=second, test=first, drop="first_only"),
+    )
+    explanations = [
+        _explanation(["shared", "first_only"], [2.0, 4.0]),
+        _explanation(["shared", "second_only"], [-6.0, -3.0]),
+    ]
+    spec = ShapStabilitySpec(top_k=1, background_size=2)
+
+    with patch(
+        "covid_tuning.shap_stability.create_shap_explanation",
+        side_effect=explanations,
+    ) as explain:
+        stability = calculate_shap_stability(_evaluation_with_folds(*folds), X, spec)
+
+    for fold, call in zip(folds, explain.call_args_list, strict=True):
+        background, foreground = call.args[:2]
+        assert len(background) == spec.background_size
+        assert background.index.isin(X.iloc[fold.train_indices].index).all()
+        pd.testing.assert_index_equal(foreground.index, X.iloc[fold.test_indices].index)
+
+    summary = stability.per_feature.set_index("feature")
+    assert summary.loc["shared", "selection_frequency"] == 1.0
+    assert summary.loc["shared", "top_k_frequency"] == 0.5
+    assert summary.loc["shared", "mean_abs_shap"] == 4.0
+    assert summary.loc["shared", "std_abs_shap"] == pytest.approx(np.sqrt(8))
+    assert summary.loc["first_only", "selection_frequency"] == 0.5
+    assert summary.loc["first_only", "top_k_frequency"] == 0.5
+    assert summary.loc["first_only", "mean_abs_shap"] == 4.0
+    assert summary.loc["second_only", "top_k_frequency"] == 0.0
+
+
+def test_stability_reports_zero_importance_for_a_dummy_classifier() -> None:
+    X = pd.DataFrame({"beta": [0, 1, 2], "alpha": [4, 5, 6]})
+    train = np.array([0, 1], dtype=np.intp)
+    test = np.array([2], dtype=np.intp)
+    pipeline = Pipeline([("classifier", DummyClassifier(strategy="stratified"))])
+    pipeline.fit(X.iloc[train], [0, 1])
+    evaluation = _evaluation_with_folds(OuterFoldResult(1, 1, pipeline, train, test))
+
+    stability = calculate_shap_stability(evaluation, X, ShapStabilitySpec(top_k=1))
+
+    assert stability.per_fold["feature"].tolist() == ["alpha", "beta"]
+    assert stability.per_fold["mean_abs_shap"].tolist() == [0.0, 0.0]
+    assert stability.per_fold["in_top_k"].tolist() == [True, False]
+
+
+def _fit_fold(
+    X: pd.DataFrame,
+    y: pd.Series,
+    fold: int,
+    *,
+    train: NDArray[np.intp],
+    test: NDArray[np.intp],
+    drop: str,
+) -> OuterFoldResult:
+    selected_features = X.columns.drop(drop).tolist()
+    selector = ColumnTransformer(
+        [("selected", "passthrough", selected_features)],
+        verbose_feature_names_out=False,
+    )
+    pipeline = Pipeline([("selector", selector), ("classifier", LogisticRegression())])
+    pipeline.fit(X.iloc[train], y.iloc[train])
+    return OuterFoldResult(1, fold, pipeline, train, test)
+
+
+def _evaluation_with_folds(*folds: OuterFoldResult) -> TuningEvaluationResult:
+    return TuningEvaluationResult(
+        mean_test_scores={},
+        mean_train_scores={},
+        std_test_scores={},
+        std_train_scores={},
+        params_per_fold=[],
+        cv_report=pd.DataFrame(),
+        outer_folds=folds,
+    )
+
+
+def _explanation(features: list[str], values: list[float]) -> Explanation:
+    return Explanation(values=np.tile(values, (3, 1)), feature_names=features)

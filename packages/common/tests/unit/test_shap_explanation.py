@@ -1,8 +1,16 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pandas as pd
 import pytest
-from shap import Explanation
 
-from covid_model.explain.shap_calculator import (
+if TYPE_CHECKING:
+    from shap import Explanation
+
+pytest.importorskip("shap")
+
+from covid_common.shap import (
     calculate_shap_importances,
     extract_background_from,
 )

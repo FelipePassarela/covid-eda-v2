@@ -3,28 +3,33 @@ from typing import cast
 import numpy as np
 import pandas as pd
 import shap
-from matplotlib import pyplot as plt
-from matplotlib.figure import Figure
 from shap import Explanation
 
-from covid_model.explain.shap_model import ShapModel
+from .model import ShapModel
 
 
 def create_shap_explanation(
-    X_background: pd.DataFrame, X_foreground: pd.DataFrame, model: ShapModel
+    X_background: pd.DataFrame,
+    X_foreground: pd.DataFrame,
+    model: ShapModel,
+    *,
+    seed: int | None = None,
 ) -> Explanation:
     masker = shap.maskers.Independent(X_background, max_samples=len(X_background))
-    explainer = shap.Explainer(model, masker=masker)
+    explainer = shap.Explainer(model, masker=masker, seed=seed)
     explanation = explainer(X_foreground)
     return cast(Explanation, explanation)
 
 
 def extract_background_from(
-    X_foreground: pd.DataFrame, n_samples: int | None = None
+    X_foreground: pd.DataFrame,
+    n_samples: int | None = None,
+    *,
+    random_state: int = 0,
 ) -> pd.DataFrame:
     if n_samples is None:
         return X_foreground
-    return shap.sample(X_foreground, nsamples=n_samples)
+    return shap.sample(X_foreground, nsamples=n_samples, random_state=random_state)
 
 
 def calculate_shap_importances(explanation: Explanation) -> pd.DataFrame:
@@ -38,10 +43,3 @@ def calculate_shap_importances(explanation: Explanation) -> pd.DataFrame:
         .sort_values("mean_abs_shap", ascending=False)
         .reset_index(drop=True)
     )
-
-
-def plot_shap_explanation(explanation: Explanation, max_display: int = 25) -> Figure:
-    fig = plt.figure()
-    shap.plots.beeswarm(explanation, show=False, max_display=max_display)
-    fig.tight_layout()
-    return fig

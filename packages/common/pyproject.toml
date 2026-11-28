@@ -19,6 +19,9 @@ dependencies = [
     "xgboost>=3.3.0",
 ]
 
+[project.optional-dependencies]
+shap = ["shap>=0.52.0"]
+
 [project.scripts]
 covid-common = "covid_common.cli:app"
 
