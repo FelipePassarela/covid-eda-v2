@@ -33,7 +33,7 @@ def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -
     spec = ShapStabilitySpec(top_k=1, background_size=2)
 
     with patch(
-        "covid_tuning.shap_stability.create_shap_explanation",
+        "covid_tuning.shap_stability.analysis.create_shap_explanation",
         side_effect=explanations,
     ) as explain:
         stability = calculate_shap_stability(_evaluation_with_folds(*folds), X, spec)

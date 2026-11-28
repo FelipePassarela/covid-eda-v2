@@ -1,26 +1,31 @@
 from unittest.mock import MagicMock
 
 import numpy as np
+import pandas as pd
 from sklearn.utils.validation import check_is_fitted
 
-from covid_common.data import load_and_split_data
+from covid_common.data import split_features_and_target
 from covid_tuning.eval import TuningEvaluationResult, TuningEvaluationSpec
 from covid_tuning.eval.tuning_evaluation import evaluate_tuning
 
 
 def test_evaluate_tuning_returns_fitted_outer_folds(
     evaluation_spec: TuningEvaluationSpec,
+    classification_df: pd.DataFrame,
 ) -> None:
-    result = evaluate_tuning(evaluation_spec, tracker=MagicMock())
+    X, y = split_features_and_target(classification_df)
+    result = evaluate_tuning(evaluation_spec, tracker=MagicMock(), X=X, y=y)
 
     _assert_evaluation_result(result, evaluation_spec)
-    _assert_outer_fold_results(result, evaluation_spec)
+    _assert_outer_fold_results(result, evaluation_spec, X, y)
 
 
 def test_evaluate_tuning_computes_metrics_with_proba_or_decision_function(
     evaluation_scoring_spec: TuningEvaluationSpec,
+    classification_df: pd.DataFrame,
 ) -> None:
-    result = evaluate_tuning(evaluation_scoring_spec, tracker=MagicMock())
+    X, y = split_features_and_target(classification_df)
+    result = evaluate_tuning(evaluation_scoring_spec, tracker=MagicMock(), X=X, y=y)
 
     _assert_evaluation_result(result, evaluation_scoring_spec)
     scores = result.cv_report.filter(like="test_")
@@ -44,9 +49,11 @@ def _assert_evaluation_result(
 
 
 def _assert_outer_fold_results(
-    result: TuningEvaluationResult, spec: TuningEvaluationSpec
+    result: TuningEvaluationResult,
+    spec: TuningEvaluationSpec,
+    X: pd.DataFrame,
+    y: pd.Series,
 ) -> None:
-    X, y = load_and_split_data(spec.inner.data_path)
     expected_fold_ids = [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3)]
     actual_fold_ids = [(fold.repeat, fold.fold) for fold in result.outer_folds]
     assert actual_fold_ids == expected_fold_ids

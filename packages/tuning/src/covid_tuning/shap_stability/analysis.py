@@ -1,16 +1,10 @@
 """Summarize feature importance across fitted, held-out outer folds."""
 
-from dataclasses import dataclass
-from typing import Annotated
-
 import numpy as np
 import pandas as pd
 from imblearn.pipeline import Pipeline
-from pydantic import Field, PositiveInt
-from pydantic.dataclasses import dataclass as pydantic_dataclass
 from sklearn.dummy import DummyClassifier
 
-from covid_common.constants import RANDOM_STATE
 from covid_common.pipeline import split_pipeline
 from covid_common.shap import (
     calculate_shap_importances,
@@ -20,22 +14,8 @@ from covid_common.shap import (
 )
 from covid_tuning.eval.result import OuterFoldResult, TuningEvaluationResult
 
-
-@pydantic_dataclass(frozen=True)
-class ShapStabilitySpec:
-    """Configure each fold's ranking and SHAP reference sample."""
-
-    top_k: PositiveInt = 5
-    background_size: PositiveInt = 100
-    seed: Annotated[int, Field(ge=0, lt=2**32)] = RANDOM_STATE
-
-
-@dataclass(frozen=True)
-class ShapStabilityResult:
-    """Feature importances by outer fold and their summary by feature."""
-
-    per_fold: pd.DataFrame
-    per_feature: pd.DataFrame
+from .result import ShapStabilityResult
+from .spec import ShapStabilitySpec
 
 
 def calculate_shap_stability(

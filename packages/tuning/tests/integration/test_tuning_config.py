@@ -1,6 +1,7 @@
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import pandas as pd
 from hydra import compose, initialize_config_module
 from omegaconf import DictConfig
 from optuna_integration import OptunaSearchCV
@@ -11,6 +12,7 @@ from sklearn.model_selection import (
 )
 
 from covid_common.constants import RANDOM_STATE
+from covid_common.data import split_features_and_target
 from covid_tuning import tune
 from covid_tuning.eval import evaluate_tuning
 from covid_tuning.eval.tracking import WandBTuningEvaluationTracker
@@ -39,17 +41,21 @@ def test_tune_uses_configured_cv_and_parallelism(
 
 def test_eval_tune_uses_configured_cv_and_parallelism(
     nested_tuning_config: DictConfig,
+    classification_df: pd.DataFrame,
 ) -> None:
     assert "n_fold_repeats" not in nested_tuning_config.search
     evaluation_spec = tuning_evaluation_spec_from_config(nested_tuning_config)
+    X, y = split_features_and_target(classification_df)
 
     with patch(
         "covid_tuning.eval.tuning_evaluation.cross_validate", wraps=cross_validate
     ) as validate:
-        result = evaluate_tuning(evaluation_spec, tracker=Mock())
+        result = evaluate_tuning(evaluation_spec, tracker=Mock(), X=X, y=y)
 
     validate.assert_called_once()
-    inner_search = validate.call_args.args[0]
+    inner_search, evaluated_X, evaluated_y = validate.call_args.args
+    assert evaluated_X is X
+    assert evaluated_y is y
     outer_options = validate.call_args.kwargs
     assert inner_search.n_jobs == 3
     assert inner_search.cv is evaluation_spec.inner.cv

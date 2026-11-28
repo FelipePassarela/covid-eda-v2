@@ -9,7 +9,6 @@ from optuna_integration import OptunaSearchCV
 from sklearn.metrics import get_scorer
 from sklearn.model_selection import cross_validate
 
-from covid_common.data import load_and_split_data
 from covid_tuning.common.cross_validation import get_cv_fold_counts
 from covid_tuning.eval.result import TuningEvaluationResult
 from covid_tuning.eval.tracking import TuningEvaluationTracker
@@ -18,7 +17,11 @@ from covid_tuning.search.tuning import build_optuna_search
 
 
 def evaluate_tuning(
-    spec: TuningEvaluationSpec, tracker: TuningEvaluationTracker
+    spec: TuningEvaluationSpec,
+    tracker: TuningEvaluationTracker,
+    *,
+    X: pd.DataFrame,
+    y: pd.Series,
 ) -> TuningEvaluationResult:
     """Evaluate and track a tuning procedure across held-out outer folds.
 
@@ -26,14 +29,15 @@ def evaluate_tuning(
     contains scores, per-fold parameters, and the fitted pipelines and indices.
     """
     tracker.track_spec(spec)
-    result = _evaluate_tuning(spec)
+    result = _evaluate_tuning(X, y, spec)
     tracker.track_result(result)
     return result
 
 
-def _evaluate_tuning(spec: TuningEvaluationSpec) -> TuningEvaluationResult:
+def _evaluate_tuning(
+    X: pd.DataFrame, y: pd.Series, spec: TuningEvaluationSpec
+) -> TuningEvaluationResult:
     """Estimate the configured tuning procedure's generalization performance."""
-    X, y = load_and_split_data(spec.inner.data_path)
     cv_results = _run_nested_cv(X, y, spec)
     splits_per_repeat, _ = get_cv_fold_counts(spec.outer_cv)
     return TuningEvaluationResult.from_cross_validate(

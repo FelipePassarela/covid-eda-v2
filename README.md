@@ -59,6 +59,8 @@ uv run covid-tuning eval-tune dataset=interim search=xgboost-selectk search.n_se
 
 O W&B registra os melhores parâmetros da busca e as métricas por fold externo da avaliação aninhada. Para aplicar os parâmetros escolhidos ao treinamento final, configure o pipeline usado por `train` em [packages/common/src/covid_common/conf/pipeline/](packages/common/src/covid_common/conf/pipeline/). As opções de busca estão em [packages/tuning/src/covid_tuning/conf/search/](packages/tuning/src/covid_tuning/conf/search/). Os comandos `tune`, `eval-tune` e `train` usam Hydra e aceitam `--cfg job` para inspecionar a configuração e `wandb.group=<nome>` para agrupar execuções.
 
+Para calcular a estabilidade SHAP após a validação aninhada, acrescente `shap_stability.enabled=true` ao `eval-tune`. Ajuste `shap_stability.top_k` e `shap_stability.background_size` para definir o tamanho do ranking e o limite da amostra de referência de cada fold. O W&B registra a análise nas tabelas `result/shap_stability/per_fold` e `result/shap_stability/per_feature` da mesma execução.
+
 O Typer oferece `--install-completion` na CLI de cada pacote para completar os nomes dos subcomandos. O script de autocompletar dos overrides do Hydra para Bash pressupõe um executável por comando.
 
 Para comparar modelos, salve a tabela `result/outer_cv_report` de cada modelo como CSV, com uma linha por fold externo e uma coluna para a métrica desejada. No modo offline, os campos `columns` e `data` da tabela ficam nos arquivos `outer_cv_report_*.table.json` em `wandb/offline-run-*/files/media/table/result/`.

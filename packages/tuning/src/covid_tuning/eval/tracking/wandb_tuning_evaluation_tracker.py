@@ -29,16 +29,15 @@ class WandBTuningEvaluationTracker:
         return self
 
     def __exit__(self, exc_type, exc_value, traceback) -> None:
-        if self._run:
-            self._run.finish()
+        run = self._run
+        self._run = None
+        if run is not None:
+            run.finish()
 
     def track_spec(self, spec: TuningEvaluationSpec) -> None:
-        if not self._run:
-            raise RuntimeError("This class must be used as a context manager.")
-
-        WAndBTuningTracker.track_spec_for_run(self._run, spec.inner, group="inner")
+        WAndBTuningTracker.track_spec_for_run(self.run, spec.inner, group="inner")
         n_splits_per_repeat, n_repeats = get_cv_fold_counts(spec.outer_cv)
-        self._run.config.update(
+        self.run.config.update(
             {
                 "outer/cv": repr(spec.outer_cv),
                 "outer/n_splits": n_splits_per_repeat,
@@ -47,10 +46,7 @@ class WandBTuningEvaluationTracker:
         )
 
     def track_result(self, result: TuningEvaluationResult) -> None:
-        if not self._run:
-            raise RuntimeError("This class must be used as a context manager.")
-
-        self._run.summary.update(
+        self.run.summary.update(
             {
                 "result/mean_test_scores": result.mean_test_scores,
                 "result/mean_train_scores": result.mean_train_scores,
@@ -59,4 +55,11 @@ class WandBTuningEvaluationTracker:
                 "result/params_per_fold": make_serializable(result.params_per_fold),
             }
         )
-        self._run.log({"result/outer_cv_report": to_wandb_table(result.cv_report)})
+        self.run.log({"result/outer_cv_report": to_wandb_table(result.cv_report)})
+
+    @property
+    def run(self) -> wandb.Run:
+        """Return the active evaluation run."""
+        if self._run is None:
+            raise RuntimeError("This class must be used as a context manager.")
+        return self._run

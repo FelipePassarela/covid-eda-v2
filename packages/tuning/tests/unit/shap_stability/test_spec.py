@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from covid_tuning.shap_stability import ShapStabilitySpec
+from covid_tuning.shap_stability.spec import ShapStabilitySpec
 
 
 @pytest.mark.parametrize("seed", [0, 2**32 - 1])
