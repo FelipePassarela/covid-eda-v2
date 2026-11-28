@@ -27,5 +27,8 @@ class WandBShapStabilityTracker:
                         figures.feature_importance
                     ),
                     "result/shap_stability/fold_heatmap": Image(figures.per_fold),
+                    "result/shap_stability/sample_beeswarm": Image(
+                        figures.sample_beeswarm
+                    ),
                 }
             )

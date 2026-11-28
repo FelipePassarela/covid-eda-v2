@@ -31,4 +31,23 @@ def stability_result() -> ShapStabilityResult:
             "std_abs_shap",
         ],
     )
-    return ShapStabilityResult(per_fold=per_fold, per_feature=per_feature)
+    per_sample = pd.DataFrame(
+        [
+            (0, "locus_a", -0.20, 2, 15.0),
+            (1, "locus_a", 0.00, 2, float("nan")),
+            (2, "locus_a", 0.15, 1, 2.0),
+            (1, "locus_b", 0.12, 1, 10.0),
+            (2, "locus_b", -0.04, 1, 3.0),
+            (0, "locus_c", 0.40, 1, 0.0),
+        ],
+        columns=[
+            "sample_position",
+            "feature",
+            "mean_shap",
+            "n_explanations",
+            "feature_value",
+        ],
+    )
+    return ShapStabilityResult(
+        per_fold=per_fold, per_feature=per_feature, per_sample=per_sample
+    )

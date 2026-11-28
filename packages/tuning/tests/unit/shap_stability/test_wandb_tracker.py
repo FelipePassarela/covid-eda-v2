@@ -31,6 +31,7 @@ def test_shap_stability_tracker_logs_tables_and_images_to_the_supplied_run(
     assert isinstance(logged_result["result/shap_stability/feature_frequencies"], Image)
     assert isinstance(logged_result["result/shap_stability/feature_importance"], Image)
     assert isinstance(logged_result["result/shap_stability/fold_heatmap"], Image)
+    assert isinstance(logged_result["result/shap_stability/sample_beeswarm"], Image)
     assert set(plt.get_fignums()) == existing_figures
     run.finish.assert_not_called()
 

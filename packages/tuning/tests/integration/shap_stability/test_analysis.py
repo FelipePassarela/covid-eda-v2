@@ -55,8 +55,63 @@ def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -
     assert summary.loc["second_only", "top_k_frequency"] == 0.0
 
 
+def test_stability_averages_signed_shap_by_sample_position_across_repeats() -> None:
+    X = pd.DataFrame(
+        {"shared": range(4), "first_only": range(4), "second_only": range(4)},
+        index=[10, 10, 20, 20],
+    )
+    y = pd.Series([0, 1, 0, 1], index=X.index)
+    first = np.array([0, 1], dtype=np.intp)
+    second = np.array([2, 3], dtype=np.intp)
+    folds = (
+        _fit_fold(X, y, 1, train=second, test=first[::-1], drop="second_only"),
+        _fit_fold(X, y, 2, train=first, test=second, drop="first_only"),
+        _fit_fold(X, y, 1, train=second, test=first, drop="first_only", repeat=2),
+        _fit_fold(X, y, 2, train=first, test=second, drop="first_only", repeat=2),
+    )
+    explanations = [
+        Explanation(
+            values=np.array([[2.0, 1.0], [4.0, 3.0]]),
+            feature_names=["shared", "first_only"],
+        ),
+        Explanation(
+            values=np.array([[-3.0, 2.0], [1.0, -2.0]]),
+            feature_names=["shared", "second_only"],
+        ),
+        Explanation(
+            values=np.array([[-4.0, 4.0], [6.0, -6.0]]),
+            feature_names=["shared", "second_only"],
+        ),
+        Explanation(
+            values=np.array([[1.0, 2.0], [3.0, 4.0]]),
+            feature_names=["shared", "second_only"],
+        ),
+    ]
+
+    with patch(
+        "covid_tuning.shap_stability.analysis.create_shap_explanation",
+        side_effect=explanations,
+    ) as explain:
+        stability = calculate_shap_stability(
+            _evaluation_with_folds(*folds), X, ShapStabilitySpec()
+        )
+
+    assert explain.call_count == len(folds)
+    per_sample = stability.per_sample.set_index(["sample_position", "feature"])
+    assert per_sample.index.is_unique
+    assert len(per_sample) == 10
+    shared = per_sample.xs("shared", level="feature").sort_index()
+    assert shared.index.tolist() == [0, 1, 2, 3]
+    assert shared["mean_shap"].tolist() == [0.0, 4.0, -1.0, 2.0]
+    assert shared["n_explanations"].tolist() == [2, 2, 2, 2]
+    assert shared["feature_value"].tolist() == [0, 1, 2, 3]
+    assert per_sample.loc[(0, "first_only"), "mean_shap"] == 3.0
+    assert per_sample.loc[(0, "first_only"), "n_explanations"] == 1
+    assert (2, "first_only") not in per_sample.index
+
+
 def test_stability_reports_zero_importance_for_a_dummy_classifier() -> None:
-    X = pd.DataFrame({"beta": [0, 1, 2], "alpha": [4, 5, 6]})
+    X = pd.DataFrame({"beta": [0, 1, np.nan], "alpha": [4, 5, 6]})
     train = np.array([0, 1], dtype=np.intp)
     test = np.array([2], dtype=np.intp)
     pipeline = Pipeline([("classifier", DummyClassifier(strategy="stratified"))])
@@ -68,6 +123,12 @@ def test_stability_reports_zero_importance_for_a_dummy_classifier() -> None:
     assert stability.per_fold["feature"].tolist() == ["alpha", "beta"]
     assert stability.per_fold["mean_abs_shap"].tolist() == [0.0, 0.0]
     assert stability.per_fold["in_top_k"].tolist() == [True, False]
+    per_sample = stability.per_sample.sort_values("feature")
+    assert per_sample["sample_position"].tolist() == [2, 2]
+    assert per_sample["feature"].tolist() == ["alpha", "beta"]
+    assert per_sample["mean_shap"].tolist() == [0.0, 0.0]
+    assert per_sample["n_explanations"].tolist() == [1, 1]
+    np.testing.assert_allclose(per_sample["feature_value"].to_numpy(), [6.0, np.nan])
 
 
 def _fit_fold(
@@ -78,6 +139,7 @@ def _fit_fold(
     train: NDArray[np.intp],
     test: NDArray[np.intp],
     drop: str,
+    repeat: int = 1,
 ) -> OuterFoldResult:
     selected_features = X.columns.drop(drop).tolist()
     selector = ColumnTransformer(
@@ -86,7 +148,7 @@ def _fit_fold(
     )
     pipeline = Pipeline([("selector", selector), ("classifier", LogisticRegression())])
     pipeline.fit(X.iloc[train], y.iloc[train])
-    return OuterFoldResult(1, fold, pipeline, train, test)
+    return OuterFoldResult(repeat, fold, pipeline, train, test)
 
 
 def _evaluation_with_folds(*folds: OuterFoldResult) -> TuningEvaluationResult:

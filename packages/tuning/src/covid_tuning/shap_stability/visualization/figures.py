@@ -9,6 +9,7 @@ from ..result import ShapStabilityResult
 from .feature_frequencies import draw_feature_frequencies
 from .feature_importance import draw_feature_importance
 from .fold_heatmap import draw_fold_heatmap, prepare_fold_matrices
+from .sample_beeswarm import draw_sample_beeswarm
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,7 @@ class ShapStabilityFigures:
     feature_frequencies: Figure
     feature_importance: Figure
     per_fold: Figure
+    sample_beeswarm: Figure
 
 
 @contextmanager
@@ -45,10 +47,14 @@ def plot_shap_stability(
         per_fold = _create_figure(cleanup, width=heatmap_width, height=height)
         draw_fold_heatmap(per_fold, fold_importances, fold_top_k)
 
+        sample_beeswarm = _create_figure(cleanup, width=8.0, height=height)
+        draw_sample_beeswarm(sample_beeswarm, result.per_sample, feature_names)
+
         yield ShapStabilityFigures(
             feature_frequencies=feature_frequencies,
             feature_importance=feature_importance,
             per_fold=per_fold,
+            sample_beeswarm=sample_beeswarm,
         )
 
 

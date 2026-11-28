@@ -1,4 +1,6 @@
-"""Summarize feature importance across fitted, held-out outer folds."""
+"""Summarize SHAP values across fitted, held-out outer folds."""
+
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -18,6 +20,12 @@ from .result import ShapStabilityResult
 from .spec import ShapStabilitySpec
 
 
+@dataclass(frozen=True)
+class _FoldExplanation:
+    ranked_importances: pd.DataFrame
+    sample_values: pd.DataFrame
+
+
 def calculate_shap_stability(
     cv_result: TuningEvaluationResult,
     X: pd.DataFrame,
@@ -28,25 +36,47 @@ def calculate_shap_stability(
     X must have the same rows in the same order as the cross-validation input.
     Frequencies use all outer folds. SHAP statistics use the folds in which
     the fitted pipeline selected the feature. Equal importances are ranked
-    by feature name.
+    by feature name. Sample summaries average signed SHAP values by the
+    sample's position in X and feature across available test explanations,
+    and keep the corresponding input feature values.
     """
     folds = cv_result.outer_folds
     if not folds:
         raise ValueError("SHAP stability requires fitted outer folds")
 
-    fold_importances = [_explain_fold(fold, X, spec) for fold in folds]
-    per_fold = pd.concat(fold_importances, ignore_index=True)
+    explanations = [_explain_fold(fold, X, spec) for fold in folds]
+    per_fold = pd.concat(
+        (explanation.ranked_importances for explanation in explanations),
+        ignore_index=True,
+    )
     per_feature = _summarize_features(per_fold, n_folds=len(folds))
-    return ShapStabilityResult(per_fold=per_fold, per_feature=per_feature)
+    per_sample = _summarize_samples(
+        [explanation.sample_values for explanation in explanations], X
+    )
+    return ShapStabilityResult(
+        per_fold=per_fold, per_feature=per_feature, per_sample=per_sample
+    )
 
 
 def _explain_fold(
     fold: OuterFoldResult, X: pd.DataFrame, spec: ShapStabilitySpec
-) -> pd.DataFrame:
+) -> _FoldExplanation:
     X_train = X.iloc[fold.train_indices]
     X_test = X.iloc[fold.test_indices]
-    importances = _calculate_fold_importances(fold.pipeline, X_train, X_test, spec)
+    importances, sample_values = _calculate_fold_shap(
+        fold.pipeline, X_train, X_test, spec
+    )
+    sample_positions = pd.Index(fold.test_indices, name="sample_position")
+    sample_values = sample_values.set_axis(sample_positions, axis="index").rename_axis(
+        columns="feature"
+    )
+    ranked = _rank_fold_importances(importances, fold, top_k=spec.top_k)
+    return _FoldExplanation(ranked_importances=ranked, sample_values=sample_values)
 
+
+def _rank_fold_importances(
+    importances: pd.DataFrame, fold: OuterFoldResult, *, top_k: int
+) -> pd.DataFrame:
     ranked = importances.sort_values(
         ["mean_abs_shap", "feature"], ascending=[False, True]
     )
@@ -55,21 +85,28 @@ def _explain_fold(
         repeat=fold.repeat,
         fold=fold.fold,
         rank=ranks,
-        in_top_k=ranks <= spec.top_k,
+        in_top_k=ranks <= top_k,
     )
 
 
-def _calculate_fold_importances(
+def _calculate_fold_shap(
     pipeline: Pipeline,
     X_train: pd.DataFrame,
     X_test: pd.DataFrame,
     spec: ShapStabilitySpec,
-) -> pd.DataFrame:
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     preprocessor, classifier = split_pipeline(pipeline)
     X_foreground = _transform_features(preprocessor, X_test)
+
     if isinstance(classifier, DummyClassifier):
         # Dummy predictions are independent of the features, even when randomized.
-        return pd.DataFrame({"feature": X_foreground.columns, "mean_abs_shap": 0.0})
+        importances = pd.DataFrame(
+            {"feature": X_foreground.columns, "mean_abs_shap": 0.0}
+        )
+        sample_values = pd.DataFrame(
+            0.0, index=X_foreground.index, columns=X_foreground.columns
+        )
+        return importances, sample_values
 
     X_reference = extract_background_from(
         X_train, n_samples=spec.background_size, random_state=spec.seed
@@ -79,7 +116,12 @@ def _calculate_fold_importances(
     explanation = create_shap_explanation(
         X_background, X_foreground, model, seed=spec.seed
     )
-    return calculate_shap_importances(explanation)
+
+    sample_values = pd.DataFrame(
+        explanation.values, columns=explanation.feature_names, copy=False
+    )
+
+    return calculate_shap_importances(explanation), sample_values
 
 
 def _transform_features(preprocessor: Pipeline, X: pd.DataFrame) -> pd.DataFrame:
@@ -105,3 +147,23 @@ def _summarize_features(per_fold: pd.DataFrame, *, n_folds: int) -> pd.DataFrame
         selection_frequency=summary["selected_folds"] / n_folds,
         top_k_frequency=summary["top_k_folds"] / n_folds,
     )
+
+
+def _summarize_samples(
+    fold_values: list[pd.DataFrame], X: pd.DataFrame
+) -> pd.DataFrame:
+    # Concatenation aligns columns by feature and leaves unselected features missing.
+    by_sample = pd.concat(fold_values).groupby(level="sample_position")
+    mean_shap = by_sample.mean()
+    feature_values = X.reset_index(drop=True).reindex_like(mean_shap)
+    feature_values = feature_values.rename_axis(
+        index="sample_position", columns="feature"
+    )
+    summary = pd.DataFrame(
+        {
+            "mean_shap": mean_shap.stack(),
+            "n_explanations": by_sample.count().stack(),
+            "feature_value": feature_values.stack(),
+        }
+    )
+    return summary.dropna(subset=["mean_shap"]).reset_index()

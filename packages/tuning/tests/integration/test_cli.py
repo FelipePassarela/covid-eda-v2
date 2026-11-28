@@ -37,6 +37,7 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
                     "result/shap_stability/feature_frequencies",
                     "result/shap_stability/feature_importance",
                     "result/shap_stability/fold_heatmap",
+                    "result/shap_stability/sample_beeswarm",
                 },
             ],
             id="enabled",

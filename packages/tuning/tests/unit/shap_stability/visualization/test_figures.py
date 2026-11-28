@@ -1,6 +1,9 @@
 from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
+import pandas as pd
+import shap
 from matplotlib.axes import Axes
 from matplotlib.collections import (
     LineCollection,
@@ -133,6 +136,88 @@ def _observation_ticks(axis: Axes) -> np.ndarray:
     ticks = next(item for item in axis.collections if isinstance(item, LineCollection))
     segments = np.asarray(ticks.get_segments(), dtype=float)
     return segments.mean(axis=1)
+
+
+def test_sample_beeswarm_uses_shap_to_plot_signed_values_in_feature_order(
+    stability_result: ShapStabilityResult,
+) -> None:
+    with (
+        patch("shap.plots.beeswarm", wraps=shap.plots.beeswarm) as beeswarm,
+        plot_shap_stability(stability_result, max_display=2) as figures,
+    ):
+        beeswarm.assert_called()
+        *axes, _ = figures.sample_beeswarm.axes
+        plotted_values = {
+            axis.get_yticklabels()[0].get_text(): np.sort(_scatter_points(axis)[:, 0])
+            for axis in axes
+        }
+        assert list(plotted_values) == ["locus_a", "locus_b"]
+        np.testing.assert_allclose(plotted_values["locus_a"], [-0.20, 0.00, 0.15])
+        np.testing.assert_allclose(plotted_values["locus_b"], [-0.04, 0.12])
+        assert axes[0].get_xlim() == axes[1].get_xlim()
+        assert any(np.array_equal(line.get_xdata(), [0, 0]) for line in axes[0].lines)
+
+
+def test_sample_beeswarm_colors_points_by_original_feature_value(
+    stability_result: ShapStabilityResult,
+) -> None:
+    with plot_shap_stability(stability_result, max_display=1) as figures:
+        figure = figures.sample_beeswarm
+        figure.canvas.draw()
+        assert len(figure.axes) == 2
+        beeswarm, colorbar = figure.axes
+
+        colors_by_shap_value = {}
+        for collection in beeswarm.collections:
+            if isinstance(collection, PathCollection):
+                offsets = np.asarray(collection.get_offsets(), dtype=float)
+                colors = np.asarray(collection.get_facecolor(), dtype=float)
+                for (shap_value, _), color in zip(offsets, colors, strict=True):
+                    colors_by_shap_value[shap_value] = color[:3]
+
+        palette = shap.plots.colors.red_blue
+        np.testing.assert_allclose(colors_by_shap_value[-0.20], palette(1.0)[:3])
+        np.testing.assert_allclose(colors_by_shap_value[0.15], palette(0.0)[:3])
+        np.testing.assert_allclose(colors_by_shap_value[0.00], to_rgba("#777777")[:3])
+        assert [tick.get_text() for tick in colorbar.get_yticklabels()] == [
+            "Low",
+            "High",
+        ]
+        assert colorbar.get_ylabel() == "Feature value"
+
+
+def test_sample_beeswarm_keeps_coincident_samples_within_their_feature_row(
+    stability_result: ShapStabilityResult,
+) -> None:
+    sample_count = 249
+    per_sample = pd.DataFrame(
+        {
+            "sample_position": np.arange(sample_count),
+            "feature": "locus_a",
+            "mean_shap": 0.0,
+            "n_explanations": 1,
+        }
+    )
+    repeated_zero = replace(stability_result, per_sample=per_sample)
+
+    with plot_shap_stability(repeated_zero, max_display=1) as figures:
+        figures.sample_beeswarm.canvas.draw()
+        (beeswarm,) = figures.sample_beeswarm.axes
+        points = _scatter_points(beeswarm)
+
+        assert len(points) == sample_count
+        np.testing.assert_array_equal(points[:, 0], np.zeros(sample_count))
+        assert len(np.unique(points[:, 1])) == sample_count
+        assert np.max(np.abs(points[:, 1])) < 0.5
+
+
+def _scatter_points(axis: Axes) -> np.ndarray:
+    points = [
+        np.asarray(collection.get_offsets(), dtype=float)
+        for collection in axis.collections
+        if isinstance(collection, PathCollection)
+    ]
+    return np.concatenate(points)
 
 
 def test_fold_heatmap_keeps_all_folds_and_separates_absence_from_zero(
