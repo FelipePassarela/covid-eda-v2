@@ -61,6 +61,8 @@ O W&B registra os melhores parâmetros da busca e as métricas por fold externo 
 
 Para calcular a estabilidade SHAP após a validação aninhada, acrescente `shap_stability.enabled=true` ao `eval-tune`. Ajuste `shap_stability.top_k` e `shap_stability.background_size` para definir o tamanho do ranking e o limite da amostra de referência de cada fold. O W&B registra a análise nas tabelas `result/shap_stability/per_fold` e `result/shap_stability/per_feature` da mesma execução.
 
+Na mesma execução, `result/shap_stability/feature_frequencies` mostra a frequência de seleção e de presença no top‑k de cada variável. `result/shap_stability/feature_importance` mostra a distribuição da importância nos folds em que a variável foi selecionada. O gráfico usa violinos com uma caixa interna quando há pelo menos três observações com variação. Nos demais casos, traços marcam os valores observados. `result/shap_stability/fold_heatmap` mostra a importância em cada fold, com células cinza quando a variável ficou de fora e pontos que marcam o top‑k. As imagens exibem até 20 variáveis, ordenadas pela frequência no top‑k.
+
 O Typer oferece `--install-completion` na CLI de cada pacote para completar os nomes dos subcomandos. O script de autocompletar dos overrides do Hydra para Bash pressupõe um executável por comando.
 
 Para comparar modelos, salve a tabela `result/outer_cv_report` de cada modelo como CSV, com uma linha por fold externo e uma coluna para a métrica desejada. No modo offline, os campos `columns` e `data` da tabela ficam nos arquivos `outer_cv_report_*.table.json` em `wandb/offline-run-*/files/media/table/result/`.

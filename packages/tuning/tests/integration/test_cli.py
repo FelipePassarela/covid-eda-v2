@@ -24,7 +24,7 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
 
 
 @pytest.mark.parametrize(
-    ("shap_overrides", "expected_table_groups"),
+    ("shap_overrides", "expected_log_groups"),
     [
         pytest.param([], [{"result/outer_cv_report"}], id="disabled-by-default"),
         pytest.param(
@@ -34,17 +34,20 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
                 {
                     "result/shap_stability/per_fold",
                     "result/shap_stability/per_feature",
+                    "result/shap_stability/feature_frequencies",
+                    "result/shap_stability/feature_importance",
+                    "result/shap_stability/fold_heatmap",
                 },
             ],
             id="enabled",
         ),
     ],
 )
-def test_eval_tune_logs_shap_tables_in_the_evaluation_run_when_enabled(
+def test_eval_tune_logs_shap_results_in_the_evaluation_run_when_enabled(
     data_path: Path,
     tmp_path: Path,
     shap_overrides: list[str],
-    expected_table_groups: list[set[str]],
+    expected_log_groups: list[set[str]],
 ) -> None:
     hydra_run_dir = tmp_path / "hydra"
     arguments = [
@@ -75,6 +78,6 @@ def test_eval_tune_logs_shap_tables_in_the_evaluation_run_when_enabled(
     assert result.exit_code == 0, result.output
     init.assert_called_once()
     load.assert_called_once_with(data_path)
-    logged_table_groups = [set(call.args[0]) for call in run.log.call_args_list]
-    assert logged_table_groups == expected_table_groups
+    logged_groups = [set(call.args[0]) for call in run.log.call_args_list]
+    assert logged_groups == expected_log_groups
     run.finish.assert_called_once()

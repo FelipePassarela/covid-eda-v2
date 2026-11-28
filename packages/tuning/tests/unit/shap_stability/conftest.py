@@ -1,0 +1,34 @@
+import pandas as pd
+import pytest
+
+from covid_tuning.shap_stability.result import ShapStabilityResult
+
+
+@pytest.fixture()
+def stability_result() -> ShapStabilityResult:
+    per_fold = pd.DataFrame(
+        [
+            (2, 1, "locus_c", 0.40, True),
+            (1, 2, "locus_b", 0.02, True),
+            (1, 2, "locus_a", 0.00, False),
+            (1, 1, "locus_a", 0.30, True),
+            (1, 1, "locus_b", 0.20, False),
+            (2, 2, "locus_a", 0.60, True),
+        ],
+        columns=["repeat", "fold", "feature", "mean_abs_shap", "in_top_k"],
+    )
+    per_feature = pd.DataFrame(
+        [
+            ("locus_c", 0.25, 0.25, 0.40, float("nan")),
+            ("locus_b", 0.50, 0.25, 0.11, 0.18 / 2**0.5),
+            ("locus_a", 0.75, 0.50, 0.30, 0.30),
+        ],
+        columns=[
+            "feature",
+            "selection_frequency",
+            "top_k_frequency",
+            "mean_abs_shap",
+            "std_abs_shap",
+        ],
+    )
+    return ShapStabilityResult(per_fold=per_fold, per_feature=per_feature)
