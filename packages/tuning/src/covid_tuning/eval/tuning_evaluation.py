@@ -10,6 +10,7 @@ from sklearn.metrics import get_scorer
 from sklearn.model_selection import cross_validate
 
 from covid_common.data import load_and_split_data
+from covid_tuning.common.cross_validation import get_cv_fold_counts
 from covid_tuning.eval.result import TuningEvaluationResult
 from covid_tuning.eval.tracking import TuningEvaluationTracker
 from covid_tuning.eval.tuning_evaluation_spec import TuningEvaluationSpec
@@ -22,7 +23,7 @@ def evaluate_tuning(
     """Evaluate and track a tuning procedure across held-out outer folds.
 
     Each outer fold runs its own inner hyperparameter search. The result
-    contains aggregate scores, per-fold parameters, and a fold report.
+    contains scores, per-fold parameters, and the fitted pipelines and indices.
     """
     tracker.track_spec(spec)
     result = _evaluate_tuning(spec)
@@ -33,8 +34,11 @@ def evaluate_tuning(
 def _evaluate_tuning(spec: TuningEvaluationSpec) -> TuningEvaluationResult:
     """Estimate the configured tuning procedure's generalization performance."""
     X, y = load_and_split_data(spec.inner.data_path)
-    nested_scores = _run_nested_cv(X, y, spec)
-    return TuningEvaluationResult.from_nested_scores(nested_scores)
+    cv_results = _run_nested_cv(X, y, spec)
+    splits_per_repeat, _ = get_cv_fold_counts(spec.outer_cv)
+    return TuningEvaluationResult.from_cross_validate(
+        cv_results, splits_per_repeat=splits_per_repeat
+    )
 
 
 def _run_nested_cv(
@@ -57,6 +61,8 @@ def _run_nested_cv(
         cv=spec.outer_cv,
         scoring=scorer,
         return_estimator=True,
+        # The scikit-learn stub omits this supported option.
+        return_indices=True,  # pyrefly: ignore[unexpected-keyword]
         n_jobs=spec.n_outer_jobs,
         verbose=3,
         error_score="raise",
