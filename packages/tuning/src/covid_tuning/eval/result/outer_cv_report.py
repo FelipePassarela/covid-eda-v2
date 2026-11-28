@@ -5,7 +5,7 @@ import pandas as pd
 from covid_tuning.common.cv_report import FittedSearchCV
 
 
-class NestedCVReport:
+class OuterCVReport:
     def __init__(self, cross_validated_scores: dict[str, Any]) -> None:
         self._validate_cv_scores(cross_validated_scores)
         self._cv_scores = pd.DataFrame(cross_validated_scores)
@@ -14,7 +14,7 @@ class NestedCVReport:
     def _validate_cv_scores(cross_validated_scores: dict[str, Any]) -> None:
         if "estimator" not in cross_validated_scores:
             raise ValueError(
-                "NestedCVReport requires cross_validate(..., return_estimator=True)"
+                "OuterCVReport requires cross_validate(..., return_estimator=True)"
             )
         if not all(
             isinstance(est, FittedSearchCV)
