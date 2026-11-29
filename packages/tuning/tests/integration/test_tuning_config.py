@@ -2,9 +2,12 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pandas as pd
+from catboost import CatBoostClassifier
 from hydra import compose, initialize_config_module
 from omegaconf import DictConfig
+from optuna.distributions import IntDistribution
 from optuna_integration import OptunaSearchCV
+from sklearn.feature_selection import SelectKBest
 from sklearn.model_selection import (
     RepeatedStratifiedKFold,
     StratifiedKFold,
@@ -13,6 +16,7 @@ from sklearn.model_selection import (
 
 from covid_common.constants import RANDOM_STATE
 from covid_common.data import split_features_and_target
+from covid_common.feature import MRMRSelector
 from covid_tuning import tune
 from covid_tuning.eval import evaluate_tuning
 from covid_tuning.eval.tracking import WandBTuningEvaluationTracker
@@ -20,6 +24,40 @@ from covid_tuning.eval.tuning_evaluation_spec_factory import (
     tuning_evaluation_spec_from_config,
 )
 from covid_tuning.search.tuning_spec_factory import tuning_spec_from_config
+
+
+def test_catboost_selectk_mrmr_preset_uses_fixed_mrmr_size(data_path: Path) -> None:
+    with initialize_config_module(config_module="covid_tuning.conf", version_base=None):
+        config = compose(
+            config_name="tuning-evaluation", overrides=["search=catboost-selectk-mrmr"]
+        )
+    config.dataset.path = str(data_path)
+
+    spec = tuning_evaluation_spec_from_config(config).inner
+    steps = spec.pipeline.named_steps
+
+    assert list(steps)[-4:] == ["filter", "selector", "sampler", "classifier"]
+    assert isinstance(steps.filter, SelectKBest)
+    assert isinstance(steps.selector, MRMRSelector)
+    assert steps.selector.k == 50
+    assert isinstance(steps.classifier, CatBoostClassifier)
+    assert "selector__k" not in spec.param_distributions
+
+
+def test_search_can_opt_into_the_selectk_distribution(data_path: Path) -> None:
+    with initialize_config_module(config_module="covid_tuning.conf", version_base=None):
+        config = compose(
+            config_name="tune",
+            overrides=[
+                "search=catboost-selectk-mrmr",
+                "+search/param_distributions/selector@search.param_distributions=selectk",
+            ],
+        )
+    config.dataset.path = str(data_path)
+
+    spec = tuning_spec_from_config(config)
+
+    assert isinstance(spec.param_distributions["selector__k"], IntDistribution)
 
 
 def test_tune_uses_configured_cv_and_parallelism(
