@@ -3,12 +3,20 @@ import seaborn as sns
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from .feature_order import select_features_by_importance
+
 _MIN_VIOLIN_OBSERVATIONS = 3
 
 
 def draw_feature_importance(
-    figure: Figure, per_fold: pd.DataFrame, feature_names: list[str]
+    figure: Figure,
+    per_fold: pd.DataFrame,
+    per_feature: pd.DataFrame,
+    *,
+    max_display: int,
 ) -> None:
+    features = select_features_by_importance(per_feature, max_display=max_display)
+    feature_names = features["feature"].tolist()
     with sns.axes_style("whitegrid"):
         axis = figure.subplots()
         _draw_importance_distribution(axis, per_fold, feature_names)
