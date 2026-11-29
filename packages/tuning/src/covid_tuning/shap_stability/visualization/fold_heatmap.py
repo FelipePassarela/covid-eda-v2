@@ -7,11 +7,33 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
+from .feature_order import select_features_by_frequency
+
 _ABSENT_COLOR = "#e2e8ef"
 _MARKER_OUTLINE = "#273b53"
 
 
-def prepare_fold_matrices(
+def draw_fold_heatmap(
+    figure: Figure,
+    per_fold: pd.DataFrame,
+    per_feature: pd.DataFrame,
+    *,
+    max_display: int,
+) -> None:
+    features = select_features_by_frequency(per_feature, max_display=max_display)
+    importances, top_k = _prepare_fold_matrices(per_fold, features["feature"].tolist())
+    fold_count = importances.shape[1]
+    figure.set_figwidth(min(20.0, max(8.0, 4.0 + 0.28 * fold_count)))
+
+    axis = figure.subplots()
+    _draw_importance_cells(axis, importances)
+    _draw_top_k_markers(axis, top_k)
+    _label_outer_folds(axis, importances)
+    _add_heatmap_legend(figure)
+    figure.suptitle("SHAP importance across outer folds", fontweight="bold")
+
+
+def _prepare_fold_matrices(
     per_fold: pd.DataFrame, feature_names: list[str]
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     # Pivot before filtering so folds with no displayed feature keep their columns.
@@ -22,17 +44,6 @@ def prepare_fold_matrices(
     displayed = importances.sort_index(axis="columns").reindex(index=feature_names)
     top_k = per_fold.pivot(index="feature", columns=pivot_indices, values="in_top_k")
     return displayed, top_k.reindex_like(displayed)
-
-
-def draw_fold_heatmap(
-    figure: Figure, importances: pd.DataFrame, top_k: pd.DataFrame
-) -> None:
-    axis = figure.subplots()
-    _draw_importance_cells(axis, importances)
-    _draw_top_k_markers(axis, top_k)
-    _label_outer_folds(axis, importances)
-    _add_heatmap_legend(figure)
-    figure.suptitle("SHAP importance across outer folds", fontweight="bold")
 
 
 def _draw_importance_cells(axis: Axes, importances: pd.DataFrame) -> None:

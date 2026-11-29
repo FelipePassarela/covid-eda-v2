@@ -4,10 +4,15 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 from matplotlib.ticker import PercentFormatter
 
+from .feature_order import select_features_by_frequency
+
 _FREQUENCY_PALETTE = {"Selected": "#527c94", "In top-k": "#1e6958"}
 
 
-def draw_feature_frequencies(figure: Figure, features: pd.DataFrame) -> None:
+def draw_feature_frequencies(
+    figure: Figure, per_feature: pd.DataFrame, *, max_display: int
+) -> None:
+    features = select_features_by_frequency(per_feature, max_display=max_display)
     axis = figure.subplots()
     frequencies = features.rename(
         columns={"selection_frequency": "Selected", "top_k_frequency": "In top-k"}
