@@ -4,11 +4,12 @@ version = "0.1.0"
 description = "Hyperparameter search and nested cross-validation for COVID-EDA"
 requires-python = "==3.13.*"
 dependencies = [
-    "covid-common",
+    "covid-common[shap]",
     "hydra-core>=1.3.4",
     "imbalanced-learn>=0.14.2",
     "loguru>=0.7.3",
     "matplotlib>=3.11.0",
+    "numpy>=2.4.6",
     "omegaconf>=2.3.1",
     "optuna>=5.0.0",
     "optuna-integration[sklearn]>=5.0.0",

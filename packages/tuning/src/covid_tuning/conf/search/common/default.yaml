@@ -1,10 +1,10 @@
 n_splits: 5
 scoring:
-  - roc_auc
+  - f1
+  - recall
   - balanced_accuracy
+  - precision
+  - roc_auc
   - matthews_corrcoef
   - average_precision
-  - f1
   - neg_log_loss
-  - precision
-  - recall

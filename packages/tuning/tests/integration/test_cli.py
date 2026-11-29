@@ -1,8 +1,11 @@
 import sys
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 import pytest
 from typer.testing import CliRunner
 
+from covid_common.data import load_and_split_data
 from covid_tuning.cli import app
 
 
@@ -18,3 +21,64 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
     assert result.exit_code == 0, result.output
     assert "path: data/interim/train.csv" in result.output
     assert sys.argv is original_argv
+
+
+@pytest.mark.parametrize(
+    ("shap_overrides", "expected_log_groups"),
+    [
+        pytest.param([], [{"result/outer_cv_report"}], id="disabled-by-default"),
+        pytest.param(
+            ["shap_stability.enabled=true", "shap_stability.top_k=2"],
+            [
+                {"result/outer_cv_report"},
+                {
+                    "result/shap_stability/per_fold",
+                    "result/shap_stability/per_feature",
+                    "result/shap_stability/feature_frequencies",
+                    "result/shap_stability/feature_importance",
+                    "result/shap_stability/fold_heatmap",
+                    "result/shap_stability/sample_beeswarm",
+                },
+            ],
+            id="enabled",
+        ),
+    ],
+)
+def test_eval_tune_logs_shap_results_in_the_evaluation_run_when_enabled(
+    data_path: Path,
+    tmp_path: Path,
+    shap_overrides: list[str],
+    expected_log_groups: list[set[str]],
+) -> None:
+    hydra_run_dir = tmp_path / "hydra"
+    arguments = [
+        "eval-tune",
+        f"dataset.path='{data_path.as_posix()}'",
+        f"hydra.run.dir='{hydra_run_dir.as_posix()}'",
+        "hydra/job_logging=stdout",
+        "search.n_searches=1",
+        "search.n_splits=2",
+        "search.scoring=[balanced_accuracy]",
+        "search.pipeline.preprocessor.order=[]",
+        "outer_cv.n_splits=2",
+        "outer_cv.n_repeats=1",
+        "outer_cv.n_jobs=1",
+        *shap_overrides,
+    ]
+    run = Mock(config={})
+
+    with (
+        patch("covid_tuning.cli.configure_logging"),
+        patch("wandb.init", return_value=run) as init,
+        patch(
+            "covid_tuning.cli.load_and_split_data", wraps=load_and_split_data
+        ) as load,
+    ):
+        result = CliRunner().invoke(app, arguments, prog_name="covid-tuning")
+
+    assert result.exit_code == 0, result.output
+    init.assert_called_once()
+    load.assert_called_once_with(data_path)
+    logged_groups = [set(call.args[0]) for call in run.log.call_args_list]
+    assert logged_groups == expected_log_groups
+    run.finish.assert_called_once()

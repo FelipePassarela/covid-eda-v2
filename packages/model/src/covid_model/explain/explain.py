@@ -3,14 +3,14 @@ from covid_common.pipeline import (
     load_pipeline,
     split_pipeline,
 )
-from covid_model.explain.result import ExplainingResult
-from covid_model.explain.shap_calculator import (
+from covid_common.shap import (
     calculate_shap_importances,
     create_shap_explanation,
     extract_background_from,
-    plot_shap_explanation,
+    model_for_shap,
 )
-from covid_model.explain.shap_model import model_for_shap
+from covid_model.explain.result import ExplainingResult
+from covid_model.explain.shap_plot import plot_shap_explanation
 from covid_model.explain.spec import ExplainingSpec
 from covid_model.explain.tracker import ExplainingTracker
 
