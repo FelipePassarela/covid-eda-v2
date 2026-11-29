@@ -9,7 +9,7 @@ from ..result import ShapStabilityResult
 from .feature_frequencies import draw_feature_frequencies
 from .feature_importance import draw_feature_importance
 from .fold_heatmap import draw_fold_heatmap, prepare_fold_matrices
-from .sample_beeswarm import draw_sample_beeswarm
+from .sample_beeswarm import plot_sample_beeswarm
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class ShapStabilityFigures:
 def plot_shap_stability(
     result: ShapStabilityResult, *, max_display: int = 20
 ) -> Iterator[ShapStabilityFigures]:
-    """Create the plots in the same feature order and close them on exit."""
+    """Create the SHAP stability plots and close them on exit."""
     if max_display < 1:
         raise ValueError("max_display must be positive")
 
@@ -47,8 +47,9 @@ def plot_shap_stability(
         per_fold = _create_figure(cleanup, width=heatmap_width, height=height)
         draw_fold_heatmap(per_fold, fold_importances, fold_top_k)
 
-        sample_beeswarm = _create_figure(cleanup, width=8.0, height=height)
-        draw_sample_beeswarm(sample_beeswarm, result.per_sample, feature_names)
+        sample_beeswarm = cleanup.enter_context(
+            plot_sample_beeswarm(result.per_sample, max_display=max_display)
+        )
 
         yield ShapStabilityFigures(
             feature_frequencies=feature_frequencies,

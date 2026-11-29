@@ -138,30 +138,36 @@ def _observation_ticks(axis: Axes) -> np.ndarray:
     return segments.mean(axis=1)
 
 
-def test_sample_beeswarm_uses_shap_to_plot_signed_values_in_feature_order(
+def test_sample_beeswarm_delegates_order_and_grouping_to_shap(
     stability_result: ShapStabilityResult,
 ) -> None:
     with (
         patch("shap.plots.beeswarm", wraps=shap.plots.beeswarm) as beeswarm,
         plot_shap_stability(stability_result, max_display=2) as figures,
     ):
-        beeswarm.assert_called()
-        *axes, _ = figures.sample_beeswarm.axes
-        plotted_values = {
-            axis.get_yticklabels()[0].get_text(): np.sort(_scatter_points(axis)[:, 0])
-            for axis in axes
-        }
-        assert list(plotted_values) == ["locus_a", "locus_b"]
-        np.testing.assert_allclose(plotted_values["locus_a"], [-0.20, 0.00, 0.15])
-        np.testing.assert_allclose(plotted_values["locus_b"], [-0.04, 0.12])
-        assert axes[0].get_xlim() == axes[1].get_xlim()
-        assert any(np.array_equal(line.get_xdata(), [0, 0]) for line in axes[0].lines)
+        beeswarm.assert_called_once()
+        (explanation,) = beeswarm.call_args.args
+        assert beeswarm.call_args.kwargs == {"show": False, "max_display": 2}
+        assert explanation.feature_names == ["locus_a", "locus_b", "locus_c"]
+        np.testing.assert_allclose(
+            explanation.values,
+            [[-0.20, np.nan, 0.40], [0.00, 0.12, np.nan], [0.15, -0.04, np.nan]],
+        )
+        labels = [
+            label.get_text()
+            for label in figures.sample_beeswarm.axes[0].get_yticklabels()
+        ]
+        assert "Sum of 2 other features" in labels
 
 
 def test_sample_beeswarm_colors_points_by_original_feature_value(
     stability_result: ShapStabilityResult,
 ) -> None:
-    with plot_shap_stability(stability_result, max_display=1) as figures:
+    samples = stability_result.per_sample
+    single_feature = replace(
+        stability_result, per_sample=samples.loc[samples["feature"].eq("locus_a")]
+    )
+    with plot_shap_stability(single_feature, max_display=1) as figures:
         figure = figures.sample_beeswarm
         figure.canvas.draw()
         assert len(figure.axes) == 2
