@@ -5,4 +5,4 @@ defaults:
   - override /pipeline/preprocessor: linear-selectk-mrmr
   - _self_
 
-n_searches: 100
+n_searches: 30
