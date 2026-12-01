@@ -34,7 +34,9 @@ def test_sample_beeswarm_orders_features_by_observed_impact(
     with plot_shap_stability(stability_result, max_display=3) as figures:
         labels = figures.sample_beeswarm.axes[0].get_yticklabels()
         assert [label.get_text() for label in reversed(labels)] == [
-            "locus_c", "locus_a", "locus_b"
+            "locus_c",
+            "locus_a",
+            "locus_b",
         ]
 
 

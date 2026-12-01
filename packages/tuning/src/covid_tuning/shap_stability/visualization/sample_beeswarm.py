@@ -16,7 +16,9 @@ def plot_sample_beeswarm(
         if not per_sample.empty:
             explanation = _sample_explanation(per_sample)
             importance = pd.DataFrame(explanation.values).abs().mean()
-            feature_order = importance.sort_values(ascending=False, kind="stable").index.to_numpy()
+            feature_order = importance.sort_values(
+                ascending=False, kind="stable"
+            ).index.to_numpy()
             shap.plots.beeswarm(
                 explanation,
                 order=feature_order,
