@@ -14,9 +14,18 @@ def plot_sample_beeswarm(
     figure = plt.figure()
     try:
         if not per_sample.empty:
+            explanation = _sample_explanation(per_sample)
+            importance = pd.DataFrame(explanation.values).abs().mean()
+            feature_order = importance.sort_values(
+                ascending=False, kind="stable"
+            ).index.to_numpy()
             shap.plots.beeswarm(
-                _sample_explanation(per_sample), show=False, max_display=max_display
+                explanation,
+                order=feature_order,
+                show=False,
+                max_display=max_display,
             )
+            figure.tight_layout()
         yield figure
     finally:
         plt.close(figure)

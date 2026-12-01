@@ -12,26 +12,55 @@ from covid_tuning.shap_stability.result import ShapStabilityResult
 from covid_tuning.shap_stability.visualization import plot_shap_stability
 
 
-def test_sample_beeswarm_delegates_order_and_grouping_to_shap(
+def test_sample_beeswarm_preserves_missing_impacts(
     stability_result: ShapStabilityResult,
 ) -> None:
     with (
         patch("shap.plots.beeswarm", wraps=shap.plots.beeswarm) as beeswarm,
-        plot_shap_stability(stability_result, max_display=2) as figures,
+        plot_shap_stability(stability_result, max_display=2),
     ):
         beeswarm.assert_called_once()
         (explanation,) = beeswarm.call_args.args
-        assert beeswarm.call_args.kwargs == {"show": False, "max_display": 2}
         assert explanation.feature_names == ["locus_a", "locus_b", "locus_c"]
         np.testing.assert_allclose(
             explanation.values,
             [[-0.20, np.nan, 0.40], [0.00, 0.12, np.nan], [0.15, -0.04, np.nan]],
         )
+
+
+def test_sample_beeswarm_orders_features_by_observed_impact(
+    stability_result: ShapStabilityResult,
+) -> None:
+    with plot_shap_stability(stability_result, max_display=3) as figures:
+        labels = figures.sample_beeswarm.axes[0].get_yticklabels()
+        assert [label.get_text() for label in reversed(labels)] == [
+            "locus_c",
+            "locus_a",
+            "locus_b",
+        ]
+
+
+def test_sample_beeswarm_groups_remaining_features(
+    stability_result: ShapStabilityResult,
+) -> None:
+    with plot_shap_stability(stability_result, max_display=2) as figures:
         labels = [
             label.get_text()
             for label in figures.sample_beeswarm.axes[0].get_yticklabels()
         ]
-        assert "Sum of 2 other features" in labels
+        assert labels == ["Sum of 2 other features", "locus_c"]
+
+
+def test_sample_beeswarm_keeps_labels_inside_figure(
+    stability_result: ShapStabilityResult,
+) -> None:
+    with plot_shap_stability(stability_result, max_display=2) as figures:
+        figure = figures.sample_beeswarm
+        figure.canvas.draw()
+        assert all(
+            label.get_window_extent().x0 >= figure.bbox.x0
+            for label in figure.axes[0].get_yticklabels()
+        )
 
 
 def test_sample_beeswarm_colors_points_by_original_feature_value(

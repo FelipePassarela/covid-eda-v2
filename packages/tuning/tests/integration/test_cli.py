@@ -26,9 +26,13 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
 @pytest.mark.parametrize(
     ("shap_overrides", "expected_log_groups"),
     [
-        pytest.param([], [{"result/outer_cv_report"}], id="disabled-by-default"),
         pytest.param(
-            ["shap_stability.enabled=true", "shap_stability.top_k=2"],
+            ["shap_stability.enabled=false"],
+            [{"result/outer_cv_report"}],
+            id="disabled",
+        ),
+        pytest.param(
+            ["shap_stability.top_k=2"],
             [
                 {"result/outer_cv_report"},
                 {
@@ -40,7 +44,7 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
                     "result/shap_stability/sample_beeswarm",
                 },
             ],
-            id="enabled",
+            id="enabled-by-default",
         ),
     ],
 )

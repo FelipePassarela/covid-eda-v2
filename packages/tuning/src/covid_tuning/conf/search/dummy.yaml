@@ -4,4 +4,5 @@ defaults:
   - param_distributions/classifier@param_distributions: dummy
   - _self_
 
-n_searches: 3
+n_searches: 30
+

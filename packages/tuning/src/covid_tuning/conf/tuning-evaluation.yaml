@@ -15,8 +15,8 @@ outer_cv:
   n_jobs: -1
 
 shap_stability:
-  enabled: false
-  top_k: 5
+  enabled: true
+  top_k: 10
   background_size: 100
   seed: ${seed}
 
