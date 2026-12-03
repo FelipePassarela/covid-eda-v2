@@ -99,14 +99,7 @@ def _calculate_fold_shap(
     X_foreground = _transform_features(preprocessor, X_test)
 
     if isinstance(classifier, DummyClassifier):
-        # Dummy predictions are independent of the features, even when randomized.
-        importances = pd.DataFrame(
-            {"feature": X_foreground.columns, "mean_abs_shap": 0.0}
-        )
-        sample_values = pd.DataFrame(
-            0.0, index=X_foreground.index, columns=X_foreground.columns
-        )
-        return importances, sample_values
+        return _dummy_fold_shap(X_foreground)
 
     X_reference = extract_background_from(
         X_train, n_samples=spec.background_size, random_state=spec.seed
@@ -122,6 +115,15 @@ def _calculate_fold_shap(
     )
 
     return calculate_shap_importances(explanation), sample_values
+
+
+def _dummy_fold_shap(X_foreground: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Dummy predictions are independent of the features, even when randomized.
+    importances = pd.DataFrame({"feature": X_foreground.columns, "mean_abs_shap": 0.0})
+    sample_values = pd.DataFrame(
+        0.0, index=X_foreground.index, columns=X_foreground.columns
+    )
+    return importances, sample_values
 
 
 def _transform_features(preprocessor: Pipeline, X: pd.DataFrame) -> pd.DataFrame:
