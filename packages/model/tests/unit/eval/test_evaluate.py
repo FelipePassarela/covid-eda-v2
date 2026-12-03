@@ -26,6 +26,7 @@ def test_evaluation_uses_positive_class_probabilities(
     result = _evaluate_pipeline(evaluation_context)
     expected_scores = pd.Series([0.1, 0.4, 0.35, 0.8], index=evaluation_context.y.index)
 
+    assert result.y_score is not None
     pd.testing.assert_series_equal(result.y_score, expected_scores)
     assert result.roc_auc == pytest.approx(0.75)
     prediction_pipeline.predict_proba.assert_called_once_with(evaluation_context.X)

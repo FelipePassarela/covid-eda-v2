@@ -55,11 +55,11 @@ def _tune_threshold(
     cv = RepeatedStratifiedKFold(
         n_splits=5, n_repeats=5, random_state=constants.RANDOM_STATE
     )
-    model = TunedThresholdClassifierCV(
+    tuned_model = TunedThresholdClassifierCV(
         estimator=model, scoring=scoring, cv=cv, n_jobs=-1, store_cv_results=True
     )
-    model.fit(X, y)
-    return model
+    tuned_model.fit(X, y)
+    return tuned_model
 
 
 def _report_threshold_tuning_scores(

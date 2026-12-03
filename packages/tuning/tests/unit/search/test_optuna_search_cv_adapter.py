@@ -1,4 +1,4 @@
-from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pandas as pd
 from pandas.testing import assert_frame_equal
@@ -8,7 +8,7 @@ from covid_tuning.search.result import TuningResult
 
 
 def test_adapter_handles_failed_trials_and_preserves_row_alignment(
-    search_with_failed_trial: SimpleNamespace,
+    search_with_failed_trial: Mock,
 ) -> None:
     search_adapter = OptunaSearchCVAdapter(search_with_failed_trial, "roc_auc")
     result = TuningResult.from_fitted_search(search_adapter)

@@ -33,6 +33,7 @@ def test_from_predictions_preserves_series() -> None:
 
     pd.testing.assert_series_equal(result.y_true, y_true)
     pd.testing.assert_series_equal(result.y_pred, y_pred)
+    assert result.y_score is not None
     pd.testing.assert_series_equal(result.y_score, y_score)
 
 

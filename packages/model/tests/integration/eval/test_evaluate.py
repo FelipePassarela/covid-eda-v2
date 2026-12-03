@@ -57,6 +57,7 @@ def test_evaluate_tracks_predictions_and_positive_class_scores(
 
     pd.testing.assert_series_equal(result.y_true, expected_target)
     pd.testing.assert_series_equal(result.y_pred, expected_predictions)
+    assert result.y_score is not None
     pd.testing.assert_series_equal(result.y_score, expected_scores)
 
 

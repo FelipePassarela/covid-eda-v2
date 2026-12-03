@@ -1,4 +1,4 @@
-from typing import Self
+from typing import Self, cast
 
 import pandas as pd
 from mrmr import mrmr_classif
@@ -26,9 +26,8 @@ class MRMRSelector(BaseEstimator, TransformerMixin):
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
-        check_is_fitted(self, "selected_features_")
-        return X[self.selected_features_]
+        return X[self.get_feature_names_out()]
 
     def get_feature_names_out(self, _=None) -> list[str]:
         check_is_fitted(self, "selected_features_")
-        return self.selected_features_
+        return cast(list[str], self.selected_features_)

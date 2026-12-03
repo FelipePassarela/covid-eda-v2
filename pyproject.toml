@@ -19,10 +19,10 @@ dev = [
     "import-linter>=2.17",
     "pandas-stubs~=3.0.3",
     "pre-commit>=4.7.0",
-    "pyrefly>=0.60.0",
     "pytest>=9.1.0",
     "ruff>=0.15.22",
     "scipy-stubs~=1.18.0",
+    "ty>=1.0.0",
 ]
 notebooks = [
     "ipykernel>=7.3.0",
@@ -63,14 +63,8 @@ name = "EDA, modeling, and tuning are independent"
 type = "independence"
 modules = ["covid_eda", "covid_model", "covid_tuning"]
 
-[tool.pyrefly]
-search-path = [
-    ".",
-    "packages/common/src",
-    "packages/eda/src",
-    "packages/model/src",
-    "packages/tuning/src",
-]
+[tool.ty.src]
+include = ["packages"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages/*/tests"]

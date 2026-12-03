@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 
@@ -23,7 +23,7 @@ class ShapStabilityFigures:
 @contextmanager
 def plot_shap_stability(
     result: ShapStabilityResult, *, max_display: int = 20
-) -> Iterator[ShapStabilityFigures]:
+) -> Generator[ShapStabilityFigures]:
     """Create the SHAP stability plots and close them on exit."""
     if max_display < 1:
         raise ValueError("max_display must be positive")

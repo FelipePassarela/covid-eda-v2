@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import shap
 from shap import Explanation
+from shap.maskers import Independent
 
 from .model import ShapModel
 
@@ -15,7 +16,7 @@ def create_shap_explanation(
     *,
     seed: int | None = None,
 ) -> Explanation:
-    masker = shap.maskers.Independent(X_background, max_samples=len(X_background))
+    masker = Independent(X_background, max_samples=len(X_background))
     explainer = shap.Explainer(model, masker=masker, seed=seed)
     explanation = explainer(X_foreground)
     return cast(Explanation, explanation)
