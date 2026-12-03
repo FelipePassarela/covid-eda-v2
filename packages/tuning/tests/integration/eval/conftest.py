@@ -6,7 +6,7 @@ from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
 from sklearn.svm import LinearSVC
 from xgboost import XGBClassifier
 
-from covid_common.constants import RANDOM_STATE
+from covid_common.seed import RANDOM_STATE
 from covid_tuning import TuningSpec
 from covid_tuning.eval import TuningEvaluationSpec
 

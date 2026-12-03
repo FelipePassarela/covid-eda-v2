@@ -8,7 +8,7 @@ from optuna.distributions import CategoricalDistribution
 from sklearn.dummy import DummyClassifier
 from sklearn.model_selection import RepeatedStratifiedKFold
 
-from covid_common.constants import RANDOM_STATE
+from covid_common.seed import RANDOM_STATE
 from covid_tuning import TuningSpec
 
 

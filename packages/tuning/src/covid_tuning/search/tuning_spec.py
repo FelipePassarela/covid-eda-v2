@@ -12,9 +12,8 @@ from pydantic import (
     model_validator,
 )
 
-from covid_common.constants import RANDOM_STATE
+from covid_common.seed import RANDOM_STATE, RandomSeed
 from covid_tuning.common.cross_validation import TuningCV
-from covid_tuning.common.seed import RandomSeed
 
 
 class TuningSpec(BaseModel):

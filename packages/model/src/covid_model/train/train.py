@@ -5,9 +5,9 @@ from imblearn.pipeline import Pipeline
 from loguru import logger
 from sklearn.model_selection import RepeatedStratifiedKFold, TunedThresholdClassifierCV
 
-from covid_common import constants
 from covid_common.data import load_and_split_data
 from covid_common.pipeline import save_pipeline
+from covid_common.seed import RANDOM_STATE
 from covid_model.train.spec import TrainingSpec
 from covid_model.train.tracker import TrainingTracker
 
@@ -52,9 +52,7 @@ def tune_threshold(spec: TrainingSpec, scoring: str) -> None:
 def _tune_threshold(
     model: Pipeline, X: pd.DataFrame, y: pd.Series, scoring: str
 ) -> TunedThresholdClassifierCV:
-    cv = RepeatedStratifiedKFold(
-        n_splits=5, n_repeats=5, random_state=constants.RANDOM_STATE
-    )
+    cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=5, random_state=RANDOM_STATE)
     tuned_model = TunedThresholdClassifierCV(
         estimator=model, scoring=scoring, cv=cv, n_jobs=-1, store_cv_results=True
     )

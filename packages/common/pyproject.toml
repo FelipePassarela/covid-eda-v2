@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Shared data preparation and model pipelines for COVID-EDA"
 requires-python = "==3.13.*"
 dependencies = [
+    "annotated-types>=0.8.0",
     "catboost>=1.2.10",
     "hydra-core>=1.3.4",
     "imbalanced-learn>=0.14.2",

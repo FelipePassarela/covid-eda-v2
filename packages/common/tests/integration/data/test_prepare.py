@@ -3,9 +3,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from covid_common import constants
 from covid_common.data.prepare import prepare_train_test_split
 from covid_common.feature import ID, TARGET
+from covid_common.seed import RANDOM_STATE
 
 
 def read_split(output_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -47,9 +47,7 @@ def test_split_default_seed_matches_explicit_seed(
     explicit_dir = tmp_path / "explicit"
 
     prepare_train_test_split(data_path, default_dir)
-    prepare_train_test_split(
-        data_path, explicit_dir, random_state=constants.RANDOM_STATE
-    )
+    prepare_train_test_split(data_path, explicit_dir, random_state=RANDOM_STATE)
 
     default_train, default_test = read_split(default_dir)
     explicit_train, explicit_test = read_split(explicit_dir)

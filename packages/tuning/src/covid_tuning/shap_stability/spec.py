@@ -1,8 +1,7 @@
 from pydantic import PositiveInt
 from pydantic.dataclasses import dataclass
 
-from covid_common.constants import RANDOM_STATE
-from covid_tuning.common.seed import RandomSeed
+from covid_common.seed import RANDOM_STATE, RandomSeed
 
 
 @dataclass(frozen=True)

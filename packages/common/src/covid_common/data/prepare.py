@@ -2,16 +2,17 @@ from pathlib import Path
 
 from sklearn.model_selection import train_test_split
 
-from covid_common import constants, paths
+from covid_common import paths
 from covid_common.data.io import load_data, save_data
 from covid_common.feature import TARGET
+from covid_common.seed import RANDOM_STATE
 
 
 def prepare_train_test_split(
     data_path: Path = paths.RAW_DATA_PATH,
     output_dir: Path = paths.INTERIM_DATA_DIR,
     test_size: float = 0.2,
-    random_state: int | None = constants.RANDOM_STATE,
+    random_state: int | None = RANDOM_STATE,
 ) -> None:
     data = load_data(data_path)
 

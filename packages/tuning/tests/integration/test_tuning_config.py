@@ -8,8 +8,8 @@ from optuna.distributions import IntDistribution
 from sklearn.feature_selection import SelectKBest
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
 
-from covid_common.constants import RANDOM_STATE
 from covid_common.feature import MRMRSelector
+from covid_common.seed import RANDOM_STATE
 from covid_tuning.eval.tracking import WandBTuningEvaluationTracker
 from covid_tuning.eval.tuning_evaluation_spec_factory import (
     tuning_evaluation_spec_from_config,
