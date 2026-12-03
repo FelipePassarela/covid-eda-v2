@@ -10,7 +10,6 @@ from covid_model.eval.result import EvaluationResult
 
 class WandBEvaluationTracker:
     def __init__(self, model_name: str, config: dict) -> None:
-        self._run = None
         self._model_name = model_name
         self._config = config
 
@@ -24,8 +23,7 @@ class WandBEvaluationTracker:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
-        if self._run:
-            self._run.finish()
+        self._run.finish()
 
     def track_spec(self, pipeline_path: Path, data_path: Path) -> None:
         self._run.config.update(
@@ -62,8 +60,8 @@ class WandBEvaluationTracker:
         )
 
         confusion_matrix = wandb.plot.confusion_matrix(
-            y_true=result.y_true,
-            preds=result.y_pred,
+            y_true=result.y_true.tolist(),
+            preds=result.y_pred.tolist(),
             class_names=result.y_true.unique(),
         )
         self._run.log({"result/confusion_matrix": confusion_matrix})

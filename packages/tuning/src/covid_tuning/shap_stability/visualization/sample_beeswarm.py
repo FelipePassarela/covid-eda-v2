@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 import pandas as pd
@@ -10,7 +10,7 @@ from matplotlib.figure import Figure
 @contextmanager
 def plot_sample_beeswarm(
     per_sample: pd.DataFrame, *, max_display: int
-) -> Iterator[Figure]:
+) -> Generator[Figure]:
     figure = plt.figure()
     try:
         if not per_sample.empty:

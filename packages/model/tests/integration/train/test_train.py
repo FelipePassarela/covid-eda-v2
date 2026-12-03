@@ -50,14 +50,14 @@ def test_tune_threshold_trains_and_saves_tuned_model(spec: TrainingSpec) -> None
     _assert_model_threshold_is_tuned(saved_model)
 
 
-def test_fit_tracks_training(spec: TrainingSpec) -> None:
+def test_fit_tracks_training(spec: TrainingSpec, tracker: MagicMock) -> None:
     fit(spec)
-    _assert_fit_tracker_called(spec.tracker, spec.model_output_path)
+    _assert_fit_tracker_called(tracker, spec.model_output_path)
 
 
-def test_tune_threshold_tracks_training(spec: TrainingSpec) -> None:
+def test_tune_threshold_tracks_training(spec: TrainingSpec, tracker: MagicMock) -> None:
     tune_threshold(spec, scoring="f1")
-    _assert_threshold_tuning_tracker_called(spec.tracker, spec.model_output_path)
+    _assert_threshold_tuning_tracker_called(tracker, spec.model_output_path)
 
 
 def _assert_pipeline_structure(pipeline: Pipeline) -> None:

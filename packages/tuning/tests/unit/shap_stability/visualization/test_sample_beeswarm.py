@@ -7,6 +7,7 @@ import shap
 from matplotlib.axes import Axes
 from matplotlib.collections import PathCollection
 from matplotlib.colors import to_rgba
+from shap.plots.colors import red_blue
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
 from covid_tuning.shap_stability.visualization import plot_shap_stability
@@ -84,9 +85,8 @@ def test_sample_beeswarm_colors_points_by_original_feature_value(
                 for (shap_value, _), color in zip(offsets, colors, strict=True):
                     colors_by_shap_value[shap_value] = color[:3]
 
-        palette = shap.plots.colors.red_blue
-        np.testing.assert_allclose(colors_by_shap_value[-0.20], palette(1.0)[:3])
-        np.testing.assert_allclose(colors_by_shap_value[0.15], palette(0.0)[:3])
+        np.testing.assert_allclose(colors_by_shap_value[-0.20], red_blue(1.0)[:3])
+        np.testing.assert_allclose(colors_by_shap_value[0.15], red_blue(0.0)[:3])
         np.testing.assert_allclose(colors_by_shap_value[0.00], to_rgba("#777777")[:3])
         assert [tick.get_text() for tick in colorbar.get_yticklabels()] == [
             "Low",

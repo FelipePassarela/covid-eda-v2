@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Self
 
@@ -11,7 +12,6 @@ from covid_common.config_adapter import get_wandb_run_group
 class WAndBTrainingTracker:
     def __init__(self, config: dict) -> None:
         self._config = config
-        self._run = None
 
     def __enter__(self) -> Self:
         self._run = wandb.init(
@@ -48,7 +48,7 @@ class WAndBTrainingTracker:
             }
         )
 
-        results = [
+        results: list[Iterable[float]] = [
             [float(threshold), float(score)]
             for threshold, score in zip(
                 model.cv_results_["thresholds"],
