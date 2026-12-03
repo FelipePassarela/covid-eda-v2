@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -27,20 +27,25 @@ class OuterCVReport:
 
     def to_dataframe(self) -> pd.DataFrame:
         df = self._cv_scores.drop(columns=["estimator"])
-        df["params"] = self.params_per_fold()
+        df["params"] = pd.Series(self.params_per_fold(), index=df.index)
         return df
 
     def mean_test_scores(self) -> dict[str, float]:
-        return self._cv_scores.filter(like="test_").mean().to_dict()
+        return _scores_as_dict(self._cv_scores.filter(like="test_").mean())
 
     def mean_train_scores(self) -> dict[str, float]:
-        return self._cv_scores.filter(like="train_").mean().to_dict()
+        return _scores_as_dict(self._cv_scores.filter(like="train_").mean())
 
     def std_test_scores(self) -> dict[str, float]:
-        return self._cv_scores.filter(like="test_").std().to_dict()
+        return _scores_as_dict(self._cv_scores.filter(like="test_").std())
 
     def std_train_scores(self) -> dict[str, float]:
-        return self._cv_scores.filter(like="train_").std().to_dict()
+        return _scores_as_dict(self._cv_scores.filter(like="train_").std())
 
     def params_per_fold(self) -> list[dict[str, Any]]:
         return self._cv_scores["estimator"].apply(lambda est: est.best_params_).tolist()
+
+
+def _scores_as_dict(scores: pd.Series) -> dict[str, float]:
+    # cross_validate names score columns after the metrics and returns numeric scores.
+    return cast(dict[str, float], scores.to_dict())

@@ -24,13 +24,13 @@ def _tune(spec: TuningSpec) -> TuningResult:
 
 
 def build_optuna_search(spec: TuningSpec) -> OptunaSearchCV:
-    # noinspection bad-argument-type
     return OptunaSearchCV(
         estimator=spec.pipeline,
         param_distributions=spec.param_distributions,
         n_trials=spec.n_searches,
         scoring=spec.scoring[0],
-        cv=spec.cv,
+        # Optuna accepts sklearn-compatible splitters, including repeated splitters.
+        cv=spec.cv,  # ty: ignore[invalid-argument-type]
         refit=True,
         return_train_score=True,
         enable_pruning=False,

@@ -1,3 +1,5 @@
+from typing import cast
+
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2_contingency
@@ -51,10 +53,9 @@ def strongest_pairs(
     loci_correlations: pd.DataFrame, correlation_threshold: float = 0.8
 ) -> pd.DataFrame:
     upper_mask = np.triu(np.ones_like(loci_correlations, dtype=bool), k=1)
+    correlations = cast(pd.Series, loci_correlations.where(upper_mask).stack())
     return (
-        loci_correlations.where(upper_mask)
-        .stack()
-        .rename("correlation")
+        correlations.rename("correlation")
         .reset_index()
         .rename(columns={"level_0": "locus_1", "level_1": "locus_2"})
         .assign(absolute_correlation=lambda data: data["correlation"].abs())

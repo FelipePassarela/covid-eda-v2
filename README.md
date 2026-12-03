@@ -107,10 +107,13 @@ Os membros do workspace compartilham o `uv.lock` da raiz.
 
 ```bash
 uv run pytest
+uv run ty check
 uv run ruff check .
 uv run ruff format --check .
 uv run --locked lint-imports
 ```
+
+O CI roda o pytest e o ty nos pull requests e nos pushes para a branch `main`. O ty verifica o código e os testes dos pacotes; os notebooks ficam fora dessa checagem.
 
 Os únicos imports permitidos entre membros do workspace são de `covid-eda`, `covid-model` e `covid-tuning` para `covid-common`. O Import Linter verifica essa regra nos pull requests e nos pushes para a branch `main`.
 

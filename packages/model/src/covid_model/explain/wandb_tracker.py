@@ -9,7 +9,6 @@ from covid_model.explain.spec import ExplainingSpec
 class WandbExplainingTracker:
     def __init__(self, run_name: str) -> None:
         self._run_name = run_name
-        self._run = None
 
     def __enter__(self) -> Self:
         self._run = wandb.init(
@@ -20,8 +19,7 @@ class WandbExplainingTracker:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
-        if self._run:
-            self._run.finish()
+        self._run.finish()
 
     def track_spec(self, spec: ExplainingSpec) -> None:
         self._run.config.update(
