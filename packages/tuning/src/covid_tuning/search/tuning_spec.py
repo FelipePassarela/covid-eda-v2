@@ -12,6 +12,7 @@ from pydantic import (
     model_validator,
 )
 
+from covid_common.seed import RANDOM_STATE, RandomSeed
 from covid_tuning.common.cross_validation import TuningCV
 
 
@@ -24,6 +25,7 @@ class TuningSpec(BaseModel):
     param_distributions: dict[str, BaseDistribution]
     n_searches: PositiveInt
     cv: TuningCV
+    optuna_seed: RandomSeed = RANDOM_STATE
     n_jobs: Literal[-1] | PositiveInt | None = None
     scoring: list[str] = Field(
         default_factory=lambda: ["balanced_accuracy"], min_length=1
