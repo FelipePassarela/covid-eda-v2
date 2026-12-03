@@ -47,6 +47,7 @@ class WAndBTuningTracker:
                 f"{group}/pipeline/steps": pipeline,
                 f"{group}/search/param_distributions": param_dist,
                 f"{group}/search/n_searches": spec.n_searches,
+                f"{group}/search/optuna_seed": spec.optuna_seed,
                 f"{group}/search/cv": repr(spec.cv),
                 f"{group}/search/n_splits": n_splits_per_repeat,
                 f"{group}/search/n_fold_repeats": n_repeats,

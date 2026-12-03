@@ -1,12 +1,17 @@
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, Mock, patch
 
 import numpy as np
 import pandas as pd
+from omegaconf import DictConfig
+from sklearn.model_selection import cross_validate
 from sklearn.utils.validation import check_is_fitted
 
 from covid_common.data import split_features_and_target
 from covid_tuning.eval import TuningEvaluationResult, TuningEvaluationSpec
 from covid_tuning.eval.tuning_evaluation import evaluate_tuning
+from covid_tuning.eval.tuning_evaluation_spec_factory import (
+    tuning_evaluation_spec_from_config,
+)
 
 
 def test_evaluate_tuning_returns_fitted_outer_folds(
@@ -33,6 +38,70 @@ def test_evaluate_tuning_computes_metrics_with_proba_or_decision_function(
     assert np.isfinite(list(result.mean_test_scores.values())).all()
     assert scores["test_roc_auc"].between(0, 1).all()
     assert scores["test_average_precision"].between(0, 1).all()
+
+
+def test_eval_tune_uses_configured_cv(
+    nested_tuning_config: DictConfig, classification_df: pd.DataFrame
+) -> None:
+    assert "n_fold_repeats" not in nested_tuning_config.search
+    spec = tuning_evaluation_spec_from_config(nested_tuning_config)
+    X, y = split_features_and_target(classification_df)
+
+    result, validate = _evaluate_with_cross_validation_spy(spec, X, y)
+
+    inner_search, evaluated_X, evaluated_y = validate.call_args.args
+    assert evaluated_X is X
+    assert evaluated_y is y
+    assert inner_search.cv is spec.inner.cv
+    assert inner_search.cv.get_n_splits() == 2
+    assert validate.call_args.kwargs["cv"] is spec.outer_cv
+    assert len(result.cv_report) == 4
+
+
+def test_eval_tune_uses_configured_parallelism(
+    nested_tuning_config: DictConfig, classification_df: pd.DataFrame
+) -> None:
+    spec = tuning_evaluation_spec_from_config(nested_tuning_config)
+    X, y = split_features_and_target(classification_df)
+
+    _, validate = _evaluate_with_cross_validation_spy(spec, X, y)
+
+    inner_search, _, _ = validate.call_args.args
+    assert inner_search.n_jobs == 3
+    assert validate.call_args.kwargs["n_jobs"] == 1
+
+
+def test_eval_tune_uses_configured_seed(
+    nested_tuning_config: DictConfig, classification_df: pd.DataFrame
+) -> None:
+    seed = 73
+    nested_tuning_config.seed = seed
+    spec = tuning_evaluation_spec_from_config(nested_tuning_config)
+    inner_spec = spec.inner
+    classifier = inner_spec.pipeline.named_steps.classifier
+    inner_cv = inner_spec.cv
+    outer_cv = spec.outer_cv
+    X, y = split_features_and_target(classification_df)
+
+    _, validate = _evaluate_with_cross_validation_spy(spec, X, y)
+
+    inner_search, _, _ = validate.call_args.args
+    assert classifier.random_state == seed
+    assert inner_cv.random_state == seed
+    assert outer_cv.random_state == seed
+    assert inner_search.random_state == seed
+
+
+def _evaluate_with_cross_validation_spy(
+    spec: TuningEvaluationSpec, X: pd.DataFrame, y: pd.Series
+) -> tuple[TuningEvaluationResult, Mock]:
+    with patch(
+        "covid_tuning.eval.tuning_evaluation.cross_validate", wraps=cross_validate
+    ) as validate:
+        result = evaluate_tuning(spec, tracker=MagicMock(), X=X, y=y)
+
+    validate.assert_called_once()
+    return result, validate
 
 
 def _assert_evaluation_result(

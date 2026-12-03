@@ -1,6 +1,5 @@
 from optuna_integration import OptunaSearchCV
 
-from covid_common import constants
 from covid_common.data import load_and_split_data
 from covid_tuning.common.cv_report import OptunaSearchCVAdapter
 from covid_tuning.search.result import TuningResult
@@ -34,6 +33,6 @@ def build_optuna_search(spec: TuningSpec) -> OptunaSearchCV:
         refit=True,
         return_train_score=True,
         enable_pruning=False,
-        random_state=constants.RANDOM_STATE,
+        random_state=spec.optuna_seed,
         n_jobs=spec.n_jobs,
     )
