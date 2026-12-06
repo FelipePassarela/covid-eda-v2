@@ -9,24 +9,24 @@ from covid_tuning.shap_stability.result import ShapStabilityResult
 from covid_tuning.shap_stability.visualization import plot_shap_stability
 
 
-def test_feature_importance_shows_observations_in_a_standalone_figure(
+def test_feature_importance_shows_observations_in_frequency_order(
     stability_result: ShapStabilityResult,
 ) -> None:
     with plot_shap_stability(stability_result, max_display=3) as figures:
         (importance,) = figures.feature_importance.axes
 
         assert [label.get_text() for label in importance.get_yticklabels()] == [
-            "locus_c",
             "locus_a",
             "locus_b",
+            "locus_c",
         ]
         assert not any(
             isinstance(item, PathCollection) for item in importance.collections
         )
         ticks = _observation_ticks(importance)
         assert len(ticks) == 3
-        np.testing.assert_allclose(ticks[ticks[:, 1] == 0, 0], [0.40])
-        np.testing.assert_allclose(np.sort(ticks[ticks[:, 1] == 2, 0]), [0.02, 0.20])
+        np.testing.assert_allclose(np.sort(ticks[ticks[:, 1] == 1, 0]), [0.02, 0.20])
+        np.testing.assert_allclose(ticks[ticks[:, 1] == 2, 0], [0.40])
 
         violins = [
             item for item in importance.collections if isinstance(item, PolyCollection)
@@ -37,15 +37,15 @@ def test_feature_importance_shows_observations_in_a_standalone_figure(
         np.testing.assert_allclose([violin_x.min(), violin_x.max()], [0.0, 0.60])
 
 
-def test_feature_importance_limits_display_to_the_highest_mean_abs_shap(
+def test_feature_importance_limits_display_to_the_highest_top_k_frequencies(
     stability_result: ShapStabilityResult,
 ) -> None:
     with plot_shap_stability(stability_result, max_display=2) as figures:
         (importance,) = figures.feature_importance.axes
 
         assert [label.get_text() for label in importance.get_yticklabels()] == [
-            "locus_c",
             "locus_a",
+            "locus_b",
         ]
 
 
@@ -95,12 +95,7 @@ def test_feature_importance_shows_ticks_for_constant_observations(
 ) -> None:
     constant_importance = 0.20
     constant_folds = stability_result.per_fold.assign(mean_abs_shap=constant_importance)
-    constant_features = stability_result.per_feature.assign(
-        mean_abs_shap=constant_importance
-    )
-    constant_result = replace(
-        stability_result, per_fold=constant_folds, per_feature=constant_features
-    )
+    constant_result = replace(stability_result, per_fold=constant_folds)
 
     with plot_shap_stability(constant_result, max_display=3) as figures:
         (importance,) = figures.feature_importance.axes
