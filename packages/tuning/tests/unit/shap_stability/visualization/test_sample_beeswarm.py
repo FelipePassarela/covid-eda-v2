@@ -13,43 +13,78 @@ from covid_tuning.shap_stability.result import ShapStabilityResult
 from covid_tuning.shap_stability.visualization import plot_shap_stability
 
 
-def test_sample_beeswarm_preserves_missing_impacts(
+def test_sample_beeswarm_aligns_shap_and_feature_values_in_frequency_order(
     stability_result: ShapStabilityResult,
 ) -> None:
+    per_feature = stability_result.per_feature.assign(
+        top_k_folds=[1, 2, 1], top_k_frequency=[0.25, 0.50, 0.25]
+    )
+    result = replace(stability_result, per_feature=per_feature)
+
     with (
         patch("shap.plots.beeswarm", wraps=shap.plots.beeswarm) as beeswarm,
-        plot_shap_stability(stability_result, max_display=2),
+        plot_shap_stability(result, max_display=2),
     ):
         beeswarm.assert_called_once()
         (explanation,) = beeswarm.call_args.args
-        assert explanation.feature_names == ["locus_a", "locus_b", "locus_c"]
+        assert explanation.feature_names == [
+            "locus_b (Top K 2/4 · Selected 2/4)",
+            "locus_a (Top K 1/4 · Selected 3/4)",
+            "locus_c (Top K 1/4 · Selected 1/4)",
+        ]
         np.testing.assert_allclose(
             explanation.values,
-            [[-0.20, np.nan, 0.40], [0.00, 0.12, np.nan], [0.15, -0.04, np.nan]],
+            [[np.nan, -0.20, 0.40], [0.12, 0.00, np.nan], [-0.04, 0.15, np.nan]],
+        )
+        np.testing.assert_allclose(
+            explanation.data,
+            [[np.nan, 15.0, 0.0], [10.0, np.nan, np.nan], [3.0, 2.0, np.nan]],
         )
 
 
-def test_sample_beeswarm_orders_features_by_observed_impact(
+def test_sample_beeswarm_prefers_recurring_top_k_features_over_a_larger_peak(
     stability_result: ShapStabilityResult,
 ) -> None:
     with plot_shap_stability(stability_result, max_display=3) as figures:
-        labels = figures.sample_beeswarm.axes[0].get_yticklabels()
-        assert [label.get_text() for label in reversed(labels)] == [
-            "locus_c",
-            "locus_a",
-            "locus_b",
+        axis = figures.sample_beeswarm.axes[0]
+        assert _feature_labels_top_to_bottom(axis) == [
+            "locus_a (Top K 2/4 · Selected 3/4)",
+            "locus_b (Top K 1/4 · Selected 2/4)",
+            "locus_c (Top K 1/4 · Selected 1/4)",
         ]
+
+
+def test_sample_beeswarm_breaks_frequency_ties_by_selection_then_name(
+    stability_result: ShapStabilityResult,
+) -> None:
+    per_feature = stability_result.per_feature.assign(
+        top_k_folds=1,
+        top_k_frequency=0.25,
+        selected_folds=[2, 1, 2],
+        selection_frequency=[0.50, 0.25, 0.50],
+    )
+
+    for summary in (per_feature, per_feature.iloc[::-1]):
+        with plot_shap_stability(
+            replace(stability_result, per_feature=summary)
+        ) as figures:
+            axis = figures.sample_beeswarm.axes[0]
+            assert _feature_labels_top_to_bottom(axis) == [
+                "locus_a (Top K 1/4 · Selected 2/4)",
+                "locus_c (Top K 1/4 · Selected 2/4)",
+                "locus_b (Top K 1/4 · Selected 1/4)",
+            ]
 
 
 def test_sample_beeswarm_groups_remaining_features(
     stability_result: ShapStabilityResult,
 ) -> None:
     with plot_shap_stability(stability_result, max_display=2) as figures:
-        labels = [
-            label.get_text()
-            for label in figures.sample_beeswarm.axes[0].get_yticklabels()
+        axis = figures.sample_beeswarm.axes[0]
+        assert _feature_labels_top_to_bottom(axis) == [
+            "locus_a (Top K 2/4 · Selected 3/4)",
+            "Sum of 2 other features",
         ]
-        assert labels == ["Sum of 2 other features", "locus_c"]
 
 
 def test_sample_beeswarm_keeps_labels_inside_figure(
@@ -118,6 +153,10 @@ def test_sample_beeswarm_keeps_coincident_samples_within_their_feature_row(
         np.testing.assert_array_equal(points[:, 0], np.zeros(sample_count))
         assert len(np.unique(points[:, 1])) == sample_count
         assert np.max(np.abs(points[:, 1])) < 0.5
+
+
+def _feature_labels_top_to_bottom(axis: Axes) -> list[str]:
+    return [label.get_text() for label in reversed(axis.get_yticklabels())]
 
 
 def _scatter_points(axis: Axes) -> np.ndarray:

@@ -19,12 +19,14 @@ def stability_result() -> ShapStabilityResult:
     )
     per_feature = pd.DataFrame(
         [
-            ("locus_c", 0.25, 0.25, 0.40, float("nan")),
-            ("locus_b", 0.50, 0.25, 0.11, 0.18 / 2**0.5),
-            ("locus_a", 0.75, 0.50, 0.30, 0.30),
+            ("locus_c", 1, 1, 0.25, 0.25, 0.40, float("nan")),
+            ("locus_b", 2, 1, 0.50, 0.25, 0.11, 0.18 / 2**0.5),
+            ("locus_a", 3, 2, 0.75, 0.50, 0.30, 0.30),
         ],
         columns=[
             "feature",
+            "selected_folds",
+            "top_k_folds",
             "selection_frequency",
             "top_k_frequency",
             "mean_abs_shap",

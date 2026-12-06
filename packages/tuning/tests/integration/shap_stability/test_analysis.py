@@ -1,3 +1,4 @@
+from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
@@ -12,6 +13,7 @@ from sklearn.linear_model import LogisticRegression
 
 from covid_tuning.eval import OuterFoldResult, TuningEvaluationResult
 from covid_tuning.shap_stability import ShapStabilitySpec, calculate_shap_stability
+from covid_tuning.shap_stability.visualization import plot_shap_stability
 
 
 def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -> None:
@@ -53,6 +55,51 @@ def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -
     assert summary.loc["first_only", "top_k_frequency"] == 0.5
     assert summary.loc["first_only", "mean_abs_shap"] == 4.0
     assert summary.loc["second_only", "top_k_frequency"] == 0.0
+
+
+def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
+    X = pd.DataFrame(
+        {feature: range(6) for feature in ("recurring", "secondary", "low", "peak")}
+    )
+    y = pd.Series([0, 1, 0, 1, 0, 1])
+    train = np.arange(3, dtype=np.intp)
+    test = np.arange(3, 6, dtype=np.intp)
+    regular = _fit_fold(X, y, 1, train=train, test=test, drop="peak")
+    peak = _fit_fold(X, y, 28, train=train, test=test, drop="secondary")
+    short = _fit_fold(
+        X, y, 29, train=train, test=test, drop=["recurring", "secondary", "peak"]
+    )
+    empty = _fit_fold_without_features(X, y, 30, train=train, test=test)
+    regular_folds = tuple(replace(regular, fold=fold) for fold in range(1, 28))
+    evaluation = _evaluation_with_folds(*regular_folds, peak, short, empty)
+    regular_explanation = _explanation(["recurring", "secondary", "low"], [3, 2, 1])
+    explanations = [regular_explanation] * len(regular_folds) + [
+        _explanation(["recurring", "low", "peak"], [3, 1, 100]),
+        _explanation(["low"], [1]),
+    ]
+
+    with patch(
+        "covid_tuning.shap_stability.analysis.create_shap_explanation",
+        side_effect=explanations,
+    ):
+        stability = calculate_shap_stability(evaluation, X, ShapStabilitySpec(top_k=2))
+
+    per_feature = stability.per_feature.set_index("feature")
+    assert per_feature.loc["peak", "top_k_frequency"] == 1 / 30
+    short_fold_importances = stability.per_fold.loc[
+        stability.per_fold["fold"].eq(short.fold)
+    ]
+    assert short_fold_importances["feature"].tolist() == ["low"]
+    assert short_fold_importances["in_top_k"].tolist() == [True]
+
+    with plot_shap_stability(stability) as figures:
+        labels = figures.sample_beeswarm.axes[0].get_yticklabels()
+        assert [label.get_text() for label in reversed(labels)] == [
+            "recurring (Top K 28/30 · Selected 28/30)",
+            "secondary (Top K 27/30 · Selected 27/30)",
+            "low (Top K 1/30 · Selected 29/30)",
+            "peak (Top K 1/30 · Selected 1/30)",
+        ]
 
 
 def test_stability_averages_signed_shap_by_sample_position_across_repeats() -> None:
@@ -138,7 +185,7 @@ def _fit_fold(
     *,
     train: NDArray[np.intp],
     test: NDArray[np.intp],
-    drop: str,
+    drop: str | list[str],
     repeat: int = 1,
 ) -> OuterFoldResult:
     selected_features = X.columns.drop(drop).tolist()
@@ -149,6 +196,20 @@ def _fit_fold(
     pipeline = Pipeline([("selector", selector), ("classifier", LogisticRegression())])
     pipeline.fit(X.iloc[train], y.iloc[train])
     return OuterFoldResult(repeat, fold, pipeline, train, test)
+
+
+def _fit_fold_without_features(
+    X: pd.DataFrame,
+    y: pd.Series,
+    fold: int,
+    *,
+    train: NDArray[np.intp],
+    test: NDArray[np.intp],
+) -> OuterFoldResult:
+    selector = ColumnTransformer([], remainder="drop").set_output(transform="pandas")
+    pipeline = Pipeline([("selector", selector), ("classifier", DummyClassifier())])
+    pipeline.fit(X.iloc[train], y.iloc[train])
+    return OuterFoldResult(1, fold, pipeline, train, test)
 
 
 def _evaluation_with_folds(*folds: OuterFoldResult) -> TuningEvaluationResult:
