@@ -3,7 +3,7 @@ import seaborn as sns
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from .feature_order import select_features_by_importance
+from .feature_order import select_features_by_frequency
 
 _MIN_VIOLIN_OBSERVATIONS = 3
 
@@ -15,7 +15,7 @@ def draw_feature_importance(
     *,
     max_display: int,
 ) -> None:
-    features = select_features_by_importance(per_feature, max_display=max_display)
+    features = select_features_by_frequency(per_feature, max_display=max_display)
     feature_names = features["feature"].tolist()
     with sns.axes_style("whitegrid"):
         axis = figure.subplots()
