@@ -51,7 +51,9 @@ def plot_shap_stability(
         )
 
         sample_beeswarm = cleanup.enter_context(
-            plot_sample_beeswarm(result.per_sample, max_display=max_display)
+            plot_sample_beeswarm(
+                result.per_sample, result.per_feature, max_display=max_display
+            )
         )
 
         yield ShapStabilityFigures(
