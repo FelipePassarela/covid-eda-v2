@@ -1,0 +1,270 @@
+digraph metodologia {
+
+	graph [layout=nop2, outputorder=edgesfirst, bb="0,0,563.5,514.65",
+
+		bgcolor=white,
+
+		fontcolor="#16364a",
+
+		fontname=Arial,
+
+		fontsize=22,
+
+
+
+		nodesep=0.42,
+
+		pad=0.28,
+
+		rankdir=TB,
+
+		ranksep=0.38
+
+	];
+
+	node [color="#a3b6c2",
+
+		fillcolor="#f2f6fa",
+
+		fontcolor="#16364a",
+
+		fontname=Arial,
+
+		fontsize=12,
+
+		label="\N",
+
+		margin="0.20,0.12",
+
+		shape=box,
+
+		style="rounded,filled"
+
+	];
+
+	edge [arrowsize=0.75,
+
+		color="#556f7d"
+
+	];
+
+	{
+
+		graph [rank=same];
+
+		divisao	[height=0.5,
+
+			label="Validação cruzada externa",
+
+			pos="222.56,427.32",
+
+			width=2.3271];
+
+		pipeline	[fillcolor="#edf6f1",
+
+			height=0.5,
+
+			label=Pipeline,
+
+			pos="364.785,427.32",
+
+			width=0.99375];
+
+	}
+
+	subgraph cluster_fold {
+
+		graph [bb="114.56,45,400.56,401.32",
+
+			color="#a0b7c3",
+
+			fontname="Arial Bold",
+
+			fontsize=15,
+
+			label="",
+
+			lheight=0.25,
+
+			
+
+			lwidth=2.66,
+
+			margin=18,
+
+			style=rounded
+
+		];
+        titulo_fold [shape=box, style=filled, fillcolor=white, color=transparent, penwidth=0,
+            fontname="Arial Bold", fontsize=15, height=0, width=0, margin="0.05,0.015",
+            pos="257.56,388.32", label="Em cada fold externo (×30)"];
+
+
+		{
+
+			graph [rank=same];
+
+			treino	[fillcolor="#dceee6",
+
+				height=0.58781,
+
+				label="Treino externo",
+
+				pos="313.56,336.16",
+
+				shape=cylinder,
+
+				width=1.4312];
+
+			teste	[fillcolor="#e3ebf7",
+
+				height=0.58781,
+
+				label="Teste externo",
+
+				pos="182.56,336.16",
+
+				shape=cylinder,
+
+				width=1.3792];
+
+		}
+
+		{
+
+			graph [rank=same];
+
+			metricas	[fillcolor="#eaf1f7",
+
+				height=0.5,
+
+				label="Métricas por fold",
+
+				pos="190.56,81",
+
+				width=1.6083];
+
+			explicacoes	[fillcolor="#f7efe1",
+
+				height=0.5,
+
+				label="SHAP por fold",
+
+				pos="330.56,81",
+
+				width=1.4417];
+
+		}
+
+		busca	[fillcolor="#edf6f1",
+
+			height=0.5,
+
+			label="Busca interna com Optuna",
+
+			pos="299.56,270",
+
+			width=2.3063];
+
+		treino -> busca	[pos="e,303.31,288.18 309.06,314.51 307.81,308.8 306.44,302.53 305.14,296.58"];
+
+		aplicar	[fillcolor="#e3ebf7",
+
+			height=0.5,
+
+			label="Avaliação no teste externo",
+
+			pos="256.56,144",
+
+			width=2.3063];
+
+		teste -> aplicar	[pos="e,226.58,162.45 180.6,314.53 178.76,284.78 179.03,229.03 201.56,189 206.11,180.92 212.78,173.77 219.93,167.71"];
+
+		refit	[fillcolor="#dceee6",
+
+			height=0.5,
+
+			label="Modelo ajustado",
+
+			pos="298.56,207",
+
+			width=2.275];
+
+		busca -> refit	[pos="e,298.84,225.15 299.28,251.68 299.19,246.23 299.09,240.08 298.99,234.15"];
+
+		refit -> aplicar	[pos="e,268.37,162.15 286.64,188.68 282.53,182.71 277.84,175.9 273.4,169.46"];
+
+		aplicar -> metricas	[pos="e,209.12,99.149 237.83,125.68 230.94,119.32 223.03,112.01 215.67,105.21"];
+
+		aplicar -> explicacoes	[pos="e,309.5,99.36 277.57,125.68 285.38,119.24 294.37,111.83 302.7,104.97"];
+
+	}
+
+	{
+
+		graph [rank=same];
+
+		desempenho	[fillcolor="#eaf1f7",
+
+			height=0.5,
+
+			label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="3" BGCOLOR="#587fa4"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="3"></TD></TR><TR><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="1" BGCOLOR="#526676"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="1" BGCOLOR="#526676"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="1" BGCOLOR="#526676"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="1" BGCOLOR="#526676"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="1" BGCOLOR="#526676"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="1" BGCOLOR="#526676"></TD><TD FIXEDSIZE="TRUE" WIDTH="4" HEIGHT="1" BGCOLOR="#526676"></TD><TD FIXEDSIZE="TRUE" WIDTH="2" HEIGHT="1" BGCOLOR="#526676"></TD></TR></TABLE></TD><TD WIDTH="6"></TD><TD>Métricas agregadas</TD></TR></TABLE>>,
+
+			pos="167.56,18",
+
+			width=1.8583];
+
+		estabilidade	[fillcolor="#f7efe1",
+
+			height=0.5,
+
+			label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD WIDTH="36"></TD><TD>Estabilidade das<BR/>explicações SHAP</TD></TR></TABLE>>,
+
+			pos="353.56,18",
+
+			margin="0.11,0.05", width=0];
+subgraph icone_shap {
+  node [label="", fixedsize=true, style=filled, penwidth=0, shape=circle, width=0.045, height=0.045];
+  eixo [shape=box, width=0.016, height=0.33, fillcolor="#526676", pos="305,18"];
+  ponto_306_26 [fillcolor="#6085ae", pos="296,26"];
+  ponto_313_25 [fillcolor="#6085ae", pos="303,25"];
+  ponto_303_18 [fillcolor="#6085ae", pos="293,18"];
+  ponto_310_16 [fillcolor="#6085ae", pos="300,16"];
+  ponto_308_9 [fillcolor="#6085ae", pos="298,9"];
+  ponto_313_8 [fillcolor="#6085ae", pos="303,8"];
+  ponto_317_26 [fillcolor="#c18340", pos="307,26"];
+  ponto_322_25 [fillcolor="#c18340", pos="312,25"];
+  ponto_328_26 [fillcolor="#c18340", pos="318,26"];
+  ponto_318_17 [fillcolor="#c18340", pos="308,17"];
+  ponto_325_18 [fillcolor="#c18340", pos="315,18"];
+  ponto_316_10 [fillcolor="#c18340", pos="306,10"];
+  ponto_324_9 [fillcolor="#c18340", pos="314,9"];
+}
+
+
+	}
+
+	dados	[height=0.58781,
+
+		label=Coorte,
+
+		pos="222.56,493.48",
+
+		shape=cylinder,
+
+		width=0.9];
+
+	dados -> divisao	[pos="e,222.56,445.5 222.56,471.83 222.56,466.25 222.56,460.14 222.56,454.32"];
+
+	divisao -> treino	[pos="e,292.56,357.74 240.11,409.13 253.21,396.29 271.37,378.5 286.35,363.82"];
+
+	divisao -> teste	[pos="e,191.8,357.74 214.85,409.13 209.35,396.86 201.82,380.08 195.41,365.8"];
+
+	pipeline -> busca	[pos="e,346.250,288.3 364.075,409 371.706,385.36 382.379,342.78 371.365,315 367.805,306.02 361.263,298.62 353.692,292.62"];
+
+	metricas -> desempenho	[pos="e,176.785,36.149 181.307,62.683 180.312,56.838 179.183,50.194 178.101,43.881"];
+
+	explicacoes -> estabilidade	[pos="e,344.345,36.149 339.813,62.683 340.808,56.838 341.947,50.194 343.019,43.881"];
+
+}
+
