@@ -22,15 +22,13 @@ def figures() -> ShapStabilityFigures:
     )
 
 
-def test_shap_stability_tracker_logs_tables_and_images_to_the_supplied_run(
+def test_shap_stability_tracker_logs_result_tables(
     stability_result: ShapStabilityResult,
-    figures: ShapStabilityFigures,
-    existing_figures: set[int],
 ) -> None:
     run = Mock(spec=Run)
 
     tracker = WandBShapStabilityTracker(run)
-    tracker.track_result(stability_result, figures)
+    tracker.track_result(stability_result)
 
     run.log.assert_called_once()
     logged_result = run.log.call_args.args[0]
@@ -51,6 +49,20 @@ def test_shap_stability_tracker_logs_tables_and_images_to_the_supplied_run(
     assert feature_table.get_column("mean_rank") == pytest.approx(
         [6.5 / 3, 7.5 / 3, 4 / 3]
     )
+    run.finish.assert_not_called()
+
+
+def test_shap_stability_tracker_logs_figures(
+    figures: ShapStabilityFigures,
+    existing_figures: set[int],
+) -> None:
+    run = Mock(spec=Run)
+    tracker = WandBShapStabilityTracker(run)
+
+    tracker.track_figures(figures)
+
+    run.log.assert_called_once()
+    logged_result = run.log.call_args.args[0]
     assert isinstance(logged_result["result/shap_stability/importance_ranking"], Image)
     assert isinstance(logged_result["result/shap_stability/combined_ranking"], Image)
     assert isinstance(logged_result["result/shap_stability/feature_frequencies"], Image)
@@ -62,7 +74,6 @@ def test_shap_stability_tracker_logs_tables_and_images_to_the_supplied_run(
 
 
 def test_shap_stability_tracker_leaves_pyplot_untouched_when_logging_fails(
-    stability_result: ShapStabilityResult,
     figures: ShapStabilityFigures,
     existing_figures: set[int],
 ) -> None:
@@ -71,6 +82,6 @@ def test_shap_stability_tracker_leaves_pyplot_untouched_when_logging_fails(
     tracker = WandBShapStabilityTracker(run)
 
     with pytest.raises(RuntimeError, match="logging failed"):
-        tracker.track_result(stability_result, figures)
+        tracker.track_figures(figures)
 
     assert set(plt.get_fignums()) == existing_figures

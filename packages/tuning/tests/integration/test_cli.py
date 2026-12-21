@@ -38,6 +38,8 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
                 {
                     "result/shap_stability/per_fold",
                     "result/shap_stability/per_feature",
+                },
+                {
                     "result/shap_stability/feature_frequencies",
                     "result/shap_stability/importance_ranking",
                     "result/shap_stability/combined_ranking",
