@@ -28,9 +28,13 @@ class TuningSpec(BaseModel):
     optuna_seed: RandomSeed = RANDOM_STATE
     n_jobs: Literal[-1] | PositiveInt | None = None
     scoring: list[str] = Field(
-        default_factory=lambda: ["balanced_accuracy"], min_length=1
+        default_factory=lambda: ["matthews_corrcoef"], min_length=1
     )
     data_path: FilePath
+
+    @property
+    def primary_metric(self) -> str:
+        return self.scoring[0]
 
     @model_validator(mode="after")
     def validate_param_distributions(self) -> Self:

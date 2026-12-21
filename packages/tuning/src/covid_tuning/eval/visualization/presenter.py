@@ -3,12 +3,14 @@ from pandas import DataFrame
 from covid_tuning.eval.visualization.data import BoxplotData
 
 _METRIC_PRESENTER = {
+    "test_matthews_corrcoef": "MCC",
     "test_balanced_accuracy": "Balanced Accuracy",
     "test_roc_auc": "ROC AUC",
     "test_average_precision": "Average Precision",
     "test_f1": "F1 Score",
     "test_precision": "Precision",
     "test_recall": "Recall",
+    "train_matthews_corrcoef": "MCC (Train)",
     "train_balanced_accuracy": "Balanced Accuracy (Train)",
     "train_roc_auc": "ROC AUC (Train)",
     "train_average_precision": "Average Precision (Train)",

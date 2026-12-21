@@ -36,6 +36,10 @@ def test_evaluate_tuning_computes_metrics_with_proba_or_decision_function(
     scores = result.cv_report.filter(like="test_")
     assert np.isfinite(scores.to_numpy()).all()
     assert np.isfinite(list(result.mean_test_scores.values())).all()
+    mcc = scores["test_matthews_corrcoef"]
+    assert mcc.between(-1, 1).all()
+    assert result.mean_test_scores["test_matthews_corrcoef"] == mcc.mean()
+    assert result.std_test_scores["test_matthews_corrcoef"] == mcc.std()
     assert scores["test_roc_auc"].between(0, 1).all()
     assert scores["test_average_precision"].between(0, 1).all()
 
