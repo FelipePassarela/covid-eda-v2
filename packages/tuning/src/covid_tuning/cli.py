@@ -90,5 +90,9 @@ def _eval_tune(config: DictConfig) -> None:
         evaluation = evaluate_tuning(spec, tracker, X=X, y=y)
         if stability_spec is not None:
             stability = calculate_shap_stability(evaluation, X, stability_spec)
-            stability_tracker = WandBShapStabilityTracker(tracker.run)
+            stability_tracker = WandBShapStabilityTracker(
+                tracker.run,
+                top_k=stability_spec.top_k,
+                n_folds=spec.outer_cv.get_n_splits(),
+            )
             stability_tracker.track_result(stability)

@@ -8,7 +8,9 @@ from covid_tuning.shap_stability.visualization import plot_shap_stability
 def test_fold_heatmap_keeps_all_folds_and_separates_absence_from_zero(
     stability_result: ShapStabilityResult,
 ) -> None:
-    with plot_shap_stability(stability_result, max_display=2) as figures:
+    with plot_shap_stability(
+        stability_result, top_k=1, n_folds=4, max_display=2
+    ) as figures:
         heatmap = figures.per_fold.axes[0]
 
         assert [label.get_text() for label in heatmap.get_yticklabels()] == [

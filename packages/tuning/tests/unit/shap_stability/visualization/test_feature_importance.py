@@ -12,7 +12,9 @@ from covid_tuning.shap_stability.visualization import plot_shap_stability
 def test_feature_importance_shows_observations_in_frequency_order(
     stability_result: ShapStabilityResult,
 ) -> None:
-    with plot_shap_stability(stability_result, max_display=3) as figures:
+    with plot_shap_stability(
+        stability_result, top_k=1, n_folds=4, max_display=3
+    ) as figures:
         (importance,) = figures.feature_importance.axes
 
         assert [label.get_text() for label in importance.get_yticklabels()] == [
@@ -40,7 +42,9 @@ def test_feature_importance_shows_observations_in_frequency_order(
 def test_feature_importance_limits_display_to_the_highest_top_k_frequencies(
     stability_result: ShapStabilityResult,
 ) -> None:
-    with plot_shap_stability(stability_result, max_display=2) as figures:
+    with plot_shap_stability(
+        stability_result, top_k=1, n_folds=4, max_display=2
+    ) as figures:
         (importance,) = figures.feature_importance.axes
 
         assert [label.get_text() for label in importance.get_yticklabels()] == [
@@ -52,7 +56,9 @@ def test_feature_importance_limits_display_to_the_highest_top_k_frequencies(
 def test_feature_violin_shows_whiskers_quartiles_and_median(
     stability_result: ShapStabilityResult,
 ) -> None:
-    with plot_shap_stability(stability_result, max_display=2) as figures:
+    with plot_shap_stability(
+        stability_result, top_k=1, n_folds=4, max_display=2
+    ) as figures:
         (importance,) = figures.feature_importance.axes
         whiskers, quartile_box, median = importance.lines
 
@@ -71,7 +77,9 @@ def test_feature_violin_shows_whiskers_quartiles_and_median(
 def test_feature_violin_uses_deep_blue_on_a_white_grid(
     stability_result: ShapStabilityResult,
 ) -> None:
-    with plot_shap_stability(stability_result, max_display=2) as figures:
+    with plot_shap_stability(
+        stability_result, top_k=1, n_folds=4, max_display=2
+    ) as figures:
         (importance,) = figures.feature_importance.axes
         violin = next(
             item for item in importance.collections if isinstance(item, PolyCollection)
@@ -97,7 +105,9 @@ def test_feature_importance_shows_ticks_for_constant_observations(
     constant_folds = stability_result.per_fold.assign(mean_abs_shap=constant_importance)
     constant_result = replace(stability_result, per_fold=constant_folds)
 
-    with plot_shap_stability(constant_result, max_display=3) as figures:
+    with plot_shap_stability(
+        constant_result, top_k=1, n_folds=4, max_display=3
+    ) as figures:
         (importance,) = figures.feature_importance.axes
         assert [label.get_text() for label in importance.get_yticklabels()] == [
             "locus_a",

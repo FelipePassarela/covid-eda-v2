@@ -7,7 +7,7 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from .feature_order import select_features_by_frequency
+from ..ranking import select_features_by_frequency
 
 _ABSENT_COLOR = "#e2e8ef"
 _MARKER_OUTLINE = "#273b53"

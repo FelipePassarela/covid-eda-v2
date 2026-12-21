@@ -3,7 +3,7 @@ import seaborn as sns
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from .feature_order import select_features_by_frequency
+from ..ranking import select_features_by_frequency
 
 _MIN_VIOLIN_OBSERVATIONS = 3
 

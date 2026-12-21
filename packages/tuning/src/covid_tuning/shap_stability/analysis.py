@@ -16,6 +16,7 @@ from covid_common.shap import (
 )
 from covid_tuning.eval.result import OuterFoldResult, TuningEvaluationResult
 
+from .ranking import rank_features
 from .result import ShapStabilityResult
 from .spec import ShapStabilitySpec
 
@@ -54,7 +55,9 @@ def calculate_shap_stability(
         [explanation.sample_values for explanation in explanations], X
     )
     return ShapStabilityResult(
-        per_fold=per_fold, per_feature=per_feature, per_sample=per_sample
+        per_fold=per_fold,
+        per_feature=rank_features(per_feature),
+        per_sample=per_sample,
     )
 
 

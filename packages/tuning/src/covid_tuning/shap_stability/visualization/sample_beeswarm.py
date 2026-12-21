@@ -7,17 +7,21 @@ import shap
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
-from .feature_order import select_features_by_frequency
+from ..ranking import select_features_by_frequency
 
 
 @contextmanager
 def plot_sample_beeswarm(
-    per_sample: pd.DataFrame, per_feature: pd.DataFrame, *, max_display: int
+    per_sample: pd.DataFrame,
+    per_feature: pd.DataFrame,
+    *,
+    max_display: int,
+    n_folds: int,
 ) -> Generator[Figure]:
     figure = plt.figure()
     try:
         if not per_sample.empty:
-            explanation = _sample_explanation(per_sample, per_feature)
+            explanation = _sample_explanation(per_sample, per_feature, n_folds)
             feature_order = np.arange(explanation.values.shape[1])
             shap.plots.beeswarm(
                 explanation,
@@ -32,7 +36,7 @@ def plot_sample_beeswarm(
 
 
 def _sample_explanation(
-    per_sample: pd.DataFrame, per_feature: pd.DataFrame
+    per_sample: pd.DataFrame, per_feature: pd.DataFrame, n_folds: int
 ) -> shap.Explanation:
     ranked_features = _rank_explained_features(per_sample, per_feature)
     feature_order = ranked_features["feature"].tolist()
@@ -42,7 +46,7 @@ def _sample_explanation(
     )
     ordered_shap = shap_by_sample.reindex(columns=feature_order)
     feature_values = _aligned_feature_values(per_sample, ordered_shap)
-    labels = _frequency_labels(ranked_features)
+    labels = _frequency_labels(ranked_features, n_folds)
 
     return shap.Explanation(
         values=ordered_shap.to_numpy(dtype=float),
@@ -75,12 +79,7 @@ def _aligned_feature_values(
     return aligned_values.infer_objects()
 
 
-def _frequency_labels(features: pd.DataFrame) -> list[str]:
-    # Selection is nonzero for every ranked feature and uses all folds as denominator.
-    reference_feature = features.iloc[0]
-    total_folds = round(
-        reference_feature["selected_folds"] / reference_feature["selection_frequency"]
-    )
+def _frequency_labels(features: pd.DataFrame, total_folds: int) -> list[str]:
     return [
         f"{feature} (Top K {top_k}/{total_folds} · Selected {selected}/{total_folds})"
         for feature, top_k, selected in zip(

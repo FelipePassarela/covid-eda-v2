@@ -8,7 +8,9 @@ from covid_tuning.shap_stability.visualization import plot_shap_stability
 def test_feature_frequencies_show_selection_and_top_k_in_a_standalone_figure(
     stability_result: ShapStabilityResult,
 ) -> None:
-    with plot_shap_stability(stability_result, max_display=3) as figures:
+    with plot_shap_stability(
+        stability_result, top_k=1, n_folds=4, max_display=3
+    ) as figures:
         (frequency,) = figures.feature_frequencies.axes
 
         assert [label.get_text() for label in frequency.get_yticklabels()] == [
@@ -24,3 +26,13 @@ def test_feature_frequencies_show_selection_and_top_k_in_a_standalone_figure(
         np.testing.assert_allclose(selection_widths, [0.75, 0.50, 0.25])
         np.testing.assert_allclose(top_k_widths, [0.50, 0.25, 0.25])
         assert frequency.get_xlim() == (0.0, 1.0)
+        legend = figures.feature_frequencies.legends[0]
+        assert [label.get_text() for label in legend.texts] == ["Selected", "Top-1"]
+        assert sorted(label.get_text() for label in frequency.texts) == [
+            "25%",
+            "25%",
+            "25%",
+            "50%",
+            "50%",
+            "75%",
+        ]
