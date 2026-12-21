@@ -6,8 +6,8 @@ from matplotlib.figure import Figure
 from wandb import Image, Run
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
+from covid_tuning.shap_stability.tracking import WandBShapStabilityTracker
 from covid_tuning.shap_stability.visualization import ShapStabilityFigures
-from covid_tuning.shap_stability.wandb_tracker import WandBShapStabilityTracker
 
 
 @pytest.fixture
