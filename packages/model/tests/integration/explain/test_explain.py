@@ -1,5 +1,5 @@
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
@@ -7,31 +7,48 @@ import pytest
 from imblearn.pipeline import Pipeline
 from matplotlib import pyplot as plt
 from sklearn.svm import SVC
+from wandb import Image, Table
 
 from covid_common.feature import TARGET
 from covid_model.explain import ExplainingSpec, explain
 from covid_model.explain.result import ExplainingResult
-from covid_model.explain.tracking import ExplainingTracker
+from covid_model.explain.tracking import ExplainingTracker, WandBExplainingTracker
 
 
-def assert_plot_is_open(result: ExplainingResult) -> None:
-    assert plt.fignum_exists(result.beeswarm_plot.number)
-
-
-def test_explain_tracks_result_before_closing_plot(
+def test_explain_returns_result_and_tracks_beeswarm_separately(
     explaining_spec: ExplainingSpec, existing_figures: set[int]
 ) -> None:
     tracker = MagicMock(spec=ExplainingTracker)
-    tracker.track_result.side_effect = assert_plot_is_open
 
-    explain(explaining_spec, tracker)
+    result = explain(explaining_spec, tracker)
 
     tracker.track_spec.assert_called_once_with(explaining_spec)
-    tracker.track_result.assert_called_once()
-    result = tracker.track_result.call_args.args[0]
-    displayed_features = result.beeswarm_plot.axes[0].get_yticklabels()
-    assert len(displayed_features) == explaining_spec.max_display
+    tracker.track_result.assert_called_once_with(result)
+    tracker.track_beeswarm.assert_called_once()
+    figure = tracker.track_beeswarm.call_args.args[0]
+    assert len(figure.axes[0].get_yticklabels()) == explaining_spec.max_display
     assert set(plt.get_fignums()) == existing_figures
+
+
+def test_wandb_logs_importances_before_the_beeswarm(
+    explaining_spec: ExplainingSpec, existing_figures: set[int]
+) -> None:
+    run = MagicMock(config={}, summary={})
+    with (
+        patch("wandb.init", return_value=run),
+        WandBExplainingTracker("test") as tracker,
+    ):
+        result = explain(explaining_spec, tracker)
+
+    tables, plots = [entry.args[0] for entry in run.log.call_args_list]
+    assert isinstance(tables["shap/importances"], Table)
+    assert (
+        tables["shap/importances"].get_column("feature")
+        == result.importances["feature"].tolist()
+    )
+    assert isinstance(plots["shap/beeswarm"], Image)
+    assert set(plt.get_fignums()) == existing_figures
+    run.finish.assert_called_once()
 
 
 def test_explain_transforms_features_and_preserves_pipeline_predictions(

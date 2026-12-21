@@ -18,5 +18,4 @@ def explaining_result(
     explaining_spec: ExplainingSpec, existing_figures: set[int]
 ) -> ExplainingResult:
     tracker = MagicMock(spec=ExplainingTracker)
-    explain(explaining_spec, tracker)
-    return tracker.track_result.call_args.args[0]
+    return explain(explaining_spec, tracker)
