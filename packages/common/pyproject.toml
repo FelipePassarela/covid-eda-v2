@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-shap = ["shap>=0.52.0"]
+shap = ["matplotlib>=3.11.0", "shap>=0.52.0"]
 
 [project.scripts]
 covid-common = "covid_common.cli:app"

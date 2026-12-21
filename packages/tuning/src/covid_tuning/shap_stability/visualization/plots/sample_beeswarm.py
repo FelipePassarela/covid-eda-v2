@@ -3,8 +3,9 @@ import pandas as pd
 import shap
 from matplotlib.figure import Figure
 
+from covid_common.visualization import create_figure
+
 from ...ranking import select_features_by_frequency
-from ..components.figure import create_figure
 from ..spec import ShapPlotSpec
 
 
