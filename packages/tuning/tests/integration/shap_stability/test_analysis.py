@@ -13,7 +13,7 @@ from sklearn.linear_model import LogisticRegression
 
 from covid_tuning.eval import OuterFoldResult, TuningEvaluationResult
 from covid_tuning.shap_stability import ShapStabilitySpec, calculate_shap_stability
-from covid_tuning.shap_stability.visualization import plot_shap_stability
+from covid_tuning.shap_stability.visualization import ShapPlotSpec, ShapStabilityFigures
 
 
 def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -> None:
@@ -72,6 +72,7 @@ def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
     empty = _fit_fold_without_features(X, y, 30, train=train, test=test)
     regular_folds = tuple(replace(regular, fold=fold) for fold in range(1, 28))
     evaluation = _evaluation_with_folds(*regular_folds, peak, short, empty)
+    spec = ShapStabilitySpec(top_k=2)
     regular_explanation = _explanation(["recurring", "secondary", "low"], [3, 2, 1])
     explanations = [regular_explanation] * len(regular_folds) + [
         _explanation(["recurring", "low", "peak"], [3, 1, 100]),
@@ -82,7 +83,7 @@ def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
         "covid_tuning.shap_stability.analysis.create_shap_explanation",
         side_effect=explanations,
     ):
-        stability = calculate_shap_stability(evaluation, X, ShapStabilitySpec(top_k=2))
+        stability = calculate_shap_stability(evaluation, X, spec)
 
     per_feature = stability.per_feature.set_index("feature")
     assert per_feature.loc["peak", "top_k_frequency"] == 1 / 30
@@ -92,14 +93,15 @@ def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
     assert short_fold_importances["feature"].tolist() == ["low"]
     assert short_fold_importances["in_top_k"].tolist() == [True]
 
-    with plot_shap_stability(stability) as figures:
-        labels = figures.sample_beeswarm.axes[0].get_yticklabels()
-        assert [label.get_text() for label in reversed(labels)] == [
-            "recurring (Top K 28/30 · Selected 28/30)",
-            "secondary (Top K 27/30 · Selected 27/30)",
-            "low (Top K 1/30 · Selected 29/30)",
-            "peak (Top K 1/30 · Selected 1/30)",
-        ]
+    plot_spec = ShapPlotSpec(top_k=spec.top_k, n_folds=30)
+    figures = ShapStabilityFigures.from_result(stability, plot_spec)
+    labels = figures.sample_beeswarm.axes[0].get_yticklabels()
+    assert [label.get_text() for label in reversed(labels)] == [
+        "recurring (Top K 28/30 · Selected 28/30)",
+        "secondary (Top K 27/30 · Selected 27/30)",
+        "low (Top K 1/30 · Selected 29/30)",
+        "peak (Top K 1/30 · Selected 1/30)",
+    ]
 
 
 def test_stability_averages_signed_shap_by_sample_position_across_repeats() -> None:

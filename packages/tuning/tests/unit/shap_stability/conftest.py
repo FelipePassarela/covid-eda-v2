@@ -1,6 +1,7 @@
 import pandas as pd
 import pytest
 
+from covid_tuning.shap_stability.ranking import rank_features
 from covid_tuning.shap_stability.result import ShapStabilityResult
 
 
@@ -51,5 +52,7 @@ def stability_result() -> ShapStabilityResult:
         ],
     )
     return ShapStabilityResult(
-        per_fold=per_fold, per_feature=per_feature, per_sample=per_sample
+        per_fold=per_fold,
+        per_feature=rank_features(per_feature),
+        per_sample=per_sample,
     )

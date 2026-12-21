@@ -59,11 +59,19 @@ uv run covid-tuning eval-tune dataset=interim search=xgboost-selectk search.n_se
 
 O W&B registra os melhores parâmetros da busca e as métricas por fold externo da avaliação aninhada. Para aplicar os parâmetros escolhidos ao treinamento final, configure o pipeline usado por `train` em [packages/common/src/covid_common/conf/pipeline/](packages/common/src/covid_common/conf/pipeline/). As opções de busca estão em [packages/tuning/src/covid_tuning/conf/search/](packages/tuning/src/covid_tuning/conf/search/). Os comandos `tune`, `eval-tune` e `train` usam Hydra e aceitam `--cfg job` para inspecionar a configuração e `wandb.group=<nome>` para agrupar execuções.
 
-Para calcular a estabilidade SHAP após a validação aninhada, acrescente `shap_stability.enabled=true` ao `eval-tune`. Ajuste `shap_stability.top_k` e `shap_stability.background_size` para definir o tamanho do ranking e o limite da amostra de referência de cada fold. O W&B registra a análise nas tabelas `result/shap_stability/per_fold` e `result/shap_stability/per_feature` da mesma execução.
+O `eval-tune` calcula a estabilidade SHAP por padrão. Use `shap_stability.enabled=false` para desativar a análise. A configuração `shap_stability.top_k` define quantas variáveis entram no ranking de cada fold (10 por padrão) e `shap_stability.background_size` limita a amostra de referência. O W&B registra as tabelas `per_fold` e `per_feature` e as figuras abaixo em `result/shap_stability/`.
 
-Na mesma execução, `result/shap_stability/feature_frequencies` mostra a frequência de seleção e de presença no top‑k de cada variável. `result/shap_stability/feature_importance` mostra a distribuição da média de `|SHAP|` nos folds em que a variável foi selecionada. O gráfico usa violinos com uma caixa interna quando há pelo menos três observações com variação. Nos demais casos, traços marcam os valores observados. `result/shap_stability/fold_heatmap` mostra a importância em cada fold, com células cinza quando a variável ficou de fora e pontos que marcam o top‑k.
+Cada gráfico mostra até 20 variáveis por padrão. Os três rankings são calculados sobre todas as variáveis selecionadas pelo menos uma vez, antes do corte de exibição.
 
-As quatro figuras ordenam as variáveis da maior para a menor frequência no top‑k. Em caso de empate, usam a maior frequência de seleção pelo pipeline e depois o nome da variável em ordem alfabética. O limite padrão é de 20 linhas por gráfico.
+| Figura | Critério de ordenação |
+| --- | --- |
+| `feature_frequencies` | Frequência no Top-K em ordem decrescente, seguida pela frequência de seleção. Ambas usam todos os folds externos. |
+| `importance_ranking` | Média de SHAP absoluto em ordem decrescente, considerando somente os folds em que a variável foi selecionada. Os rótulos indicam quantos desses folds houve sobre o total. |
+| `combined_ranking` | Média das três posições em ordem crescente. Os painéis mostram as duas frequências e a importância nas escalas originais. |
+
+Em `per_feature`, cada indicador recebe posição 1 para o maior valor e a posição média em caso de empate. O combinado usa `mean_rank = (selection_rank + top_k_rank + importance_rank) / 3`. Por exemplo, duas variáveis empatadas em segundo e terceiro recebem 2,5 nesse indicador. O nome da variável resolve empates finais de exibição em ordem alfabética. As duas frequências são relacionadas, pois entrar no Top-K exige seleção.
+
+As figuras complementares seguem a ordem de `feature_frequencies`. O gráfico `feature_importance` mostra a distribuição da média de `|SHAP|` nos folds em que a variável foi selecionada. Usa violinos com caixa interna para pelo menos três observações com variação e traços nos demais casos. O `fold_heatmap` mostra a importância em cada fold, com células cinza quando a variável ficou de fora e pontos que marcam o Top-K.
 
 No `result/shap_stability/sample_beeswarm`, cada rótulo individual mostra as duas contagens sobre o total de folds externos. O agrupamento e as cores seguem o padrão do SHAP. O eixo horizontal mostra o SHAP médio com sinal nos folds em que a amostra estava no teste externo e a variável foi selecionada. A cor usa o valor original da variável na amostra. A tabela `per_sample` fica disponível no resultado Python com a posição da amostra, o valor original da variável e o número de explicações que entraram na média.
 
