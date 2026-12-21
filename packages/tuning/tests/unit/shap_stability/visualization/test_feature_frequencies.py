@@ -1,6 +1,5 @@
 import numpy as np
 from matplotlib.container import BarContainer
-from matplotlib.figure import Figure
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
 from covid_tuning.shap_stability.visualization import ShapPlotSpec
@@ -11,11 +10,10 @@ from covid_tuning.shap_stability.visualization.plots.feature_frequencies import 
 
 def test_feature_frequencies_show_selection_and_top_k_in_a_standalone_figure(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     features = stability_result.per_feature.sort_values("feature")
     plot = FeatureFrequenciesPlot(ShapPlotSpec(top_k=1, n_folds=4))
-    plot.draw(figure, features)
+    figure = plot.draw(features)
 
     (frequency,) = figure.axes
 

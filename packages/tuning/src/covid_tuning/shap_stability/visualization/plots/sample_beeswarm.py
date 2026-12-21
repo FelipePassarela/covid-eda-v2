@@ -4,6 +4,7 @@ import shap
 from matplotlib.figure import Figure
 
 from ...ranking import select_features_by_frequency
+from ..components.figure import create_figure
 from ..spec import ShapPlotSpec
 
 
@@ -11,17 +12,15 @@ class SampleBeeswarmPlot:
     def __init__(self, spec: ShapPlotSpec) -> None:
         self._spec = spec
 
-    def draw(
-        self, figure: Figure, per_sample: pd.DataFrame, per_feature: pd.DataFrame
-    ) -> None:
+    def draw(self, per_sample: pd.DataFrame, per_feature: pd.DataFrame) -> Figure:
         if per_sample.empty:
-            return
+            return create_figure(width=8, height=4.3)
 
         explanation = _sample_explanation(per_sample, per_feature, self._spec.n_folds)
         feature_order = np.arange(explanation.values.shape[1])
         # SHAP disables automatic sizing when an explicit axis is supplied.
         visible_rows = min(len(feature_order), self._spec.max_display)
-        figure.set_size_inches(8, 1.5 + 0.4 * visible_rows)
+        figure = create_figure(width=8, height=1.5 + 0.4 * visible_rows)
         shap.plots.beeswarm(
             explanation,
             order=feature_order,
@@ -31,6 +30,7 @@ class SampleBeeswarmPlot:
             plot_size=None,
         )
         figure.tight_layout()
+        return figure
 
 
 def _sample_explanation(

@@ -2,6 +2,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from ..components.bars import draw_frequency_bars
+from ..components.figure import create_feature_figure
 from ..components.style import SELECTION_COLOR, TOP_K_COLOR
 from ..spec import ShapPlotSpec
 
@@ -10,7 +11,8 @@ class FeatureFrequenciesPlot:
     def __init__(self, spec: ShapPlotSpec) -> None:
         self._spec = spec
 
-    def draw(self, figure: Figure, features: pd.DataFrame) -> None:
+    def draw(self, features: pd.DataFrame) -> Figure:
+        figure = create_feature_figure(len(features))
         axis = figure.subplots()
         draw_frequency_bars(
             axis,
@@ -31,3 +33,4 @@ class FeatureFrequenciesPlot:
         axis.set_xlabel("Frequency across all outer folds")
         figure.legend(loc="outside lower center", ncols=2, frameon=False)
         figure.suptitle("Feature selection frequency", fontweight="bold")
+        return figure

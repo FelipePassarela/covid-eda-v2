@@ -7,6 +7,8 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
+from ..components.figure import create_feature_figure
+
 _ABSENT_COLOR = "#e2e8ef"
 _MARKER_OUTLINE = "#273b53"
 
@@ -15,10 +17,11 @@ class FoldHeatmapPlot:
     def __init__(self, feature_names: list[str]) -> None:
         self._feature_names = feature_names
 
-    def draw(self, figure: Figure, per_fold: pd.DataFrame) -> None:
+    def draw(self, per_fold: pd.DataFrame) -> Figure:
         importances, top_k = _prepare_fold_matrices(per_fold, self._feature_names)
         fold_count = importances.shape[1]
-        figure.set_figwidth(min(20.0, max(8.0, 4.0 + 0.28 * fold_count)))
+        width = min(20.0, max(8.0, 4.0 + 0.28 * fold_count))
+        figure = create_feature_figure(len(self._feature_names), width=width)
 
         axis = figure.subplots()
         _draw_importance_cells(axis, importances)
@@ -26,6 +29,7 @@ class FoldHeatmapPlot:
         _label_outer_folds(axis, importances)
         _add_heatmap_legend(figure)
         figure.suptitle("SHAP importance across outer folds", fontweight="bold")
+        return figure
 
 
 def _prepare_fold_matrices(

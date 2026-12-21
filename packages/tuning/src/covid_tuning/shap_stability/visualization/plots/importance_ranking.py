@@ -3,6 +3,7 @@ from matplotlib.figure import Figure
 
 from ...ranking import select_features_by_importance
 from ..components.bars import draw_importance_bars
+from ..components.figure import create_feature_figure
 from ..spec import ShapPlotSpec
 
 
@@ -10,10 +11,11 @@ class ImportanceRankingPlot:
     def __init__(self, spec: ShapPlotSpec) -> None:
         self._spec = spec
 
-    def draw(self, figure: Figure, per_feature: pd.DataFrame) -> None:
+    def draw(self, per_feature: pd.DataFrame) -> Figure:
         features = select_features_by_importance(
             per_feature, max_display=self._spec.max_display
         )
+        figure = create_feature_figure(len(features))
         axis = figure.subplots()
         draw_importance_bars(axis, features)
         axis.set_yticks(range(len(features)), labels=self._feature_labels(features))
@@ -23,6 +25,7 @@ class ImportanceRankingPlot:
         )
         axis.set_xlabel("Mean |SHAP| across selected folds")
         figure.suptitle("SHAP importance", fontweight="bold")
+        return figure
 
     def _feature_labels(self, features: pd.DataFrame) -> list[str]:
         return [

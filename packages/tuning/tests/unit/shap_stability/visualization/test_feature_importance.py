@@ -2,7 +2,6 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.collections import LineCollection, PathCollection, PolyCollection
 from matplotlib.colors import to_rgba
-from matplotlib.figure import Figure
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
 from covid_tuning.shap_stability.visualization.plots.feature_importance import (
@@ -12,10 +11,9 @@ from covid_tuning.shap_stability.visualization.plots.feature_importance import (
 
 def test_feature_importance_shows_observations_in_requested_order(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     plot = FeatureImportancePlot(["locus_a", "locus_b", "locus_c"])
-    plot.draw(figure, stability_result.per_fold)
+    figure = plot.draw(stability_result.per_fold)
 
     (importance,) = figure.axes
 
@@ -41,10 +39,9 @@ def test_feature_importance_shows_observations_in_requested_order(
 
 def test_feature_importance_limits_display_to_requested_features(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     plot = FeatureImportancePlot(["locus_a", "locus_b"])
-    plot.draw(figure, stability_result.per_fold)
+    figure = plot.draw(stability_result.per_fold)
 
     (importance,) = figure.axes
 
@@ -56,10 +53,9 @@ def test_feature_importance_limits_display_to_requested_features(
 
 def test_feature_violin_shows_whiskers_quartiles_and_median(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     plot = FeatureImportancePlot(["locus_a", "locus_b"])
-    plot.draw(figure, stability_result.per_fold)
+    figure = plot.draw(stability_result.per_fold)
 
     (importance,) = figure.axes
     whiskers, quartile_box, median = importance.lines
@@ -76,10 +72,9 @@ def test_feature_violin_shows_whiskers_quartiles_and_median(
 
 def test_feature_violin_uses_deep_blue_on_a_white_grid(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     plot = FeatureImportancePlot(["locus_a", "locus_b"])
-    plot.draw(figure, stability_result.per_fold)
+    figure = plot.draw(stability_result.per_fold)
 
     (importance,) = figure.axes
     violin = next(
@@ -101,13 +96,12 @@ def test_feature_violin_uses_deep_blue_on_a_white_grid(
 
 def test_feature_importance_shows_ticks_for_constant_observations(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     constant_importance = 0.20
     constant_folds = stability_result.per_fold.assign(mean_abs_shap=constant_importance)
 
     plot = FeatureImportancePlot(["locus_a", "locus_b", "locus_c"])
-    plot.draw(figure, constant_folds)
+    figure = plot.draw(constant_folds)
 
     (importance,) = figure.axes
     assert [label.get_text() for label in importance.get_yticklabels()] == [

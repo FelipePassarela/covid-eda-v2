@@ -1,7 +1,6 @@
 import pytest
 from matplotlib.axes import Axes
 from matplotlib.container import BarContainer
-from matplotlib.figure import Figure
 
 from covid_tuning.shap_stability.ranking import rank_features
 from covid_tuning.shap_stability.result import ShapStabilityResult
@@ -16,10 +15,9 @@ from covid_tuning.shap_stability.visualization.plots.importance_ranking import (
 
 def test_importance_includes_rare_feature_before_display_limit(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     plot = ImportanceRankingPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=2))
-    plot.draw(figure, stability_result.per_feature)
+    figure = plot.draw(stability_result.per_feature)
     (importance,) = figure.axes
     assert [tick.get_text() for tick in importance.get_yticklabels()] == [
         "locus_c (1/4)",
@@ -30,10 +28,9 @@ def test_importance_includes_rare_feature_before_display_limit(
 
 def test_combined_ranking_aligns_all_panels_by_mean_rank(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     plot = CombinedRankingPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=2))
-    plot.draw(figure, stability_result.per_feature)
+    figure = plot.draw(stability_result.per_feature)
     selection, top_k, shap = figure.axes
     assert [tick.get_text() for tick in selection.get_yticklabels()] == [
         "locus_a",
@@ -47,14 +44,13 @@ def test_combined_ranking_aligns_all_panels_by_mean_rank(
 @pytest.mark.parametrize("plot_type", [ImportanceRankingPlot, CombinedRankingPlot])
 def test_equal_indicators_use_feature_name_for_display(
     stability_result: ShapStabilityResult,
-    figure: Figure,
     plot_type: type[ImportanceRankingPlot] | type[CombinedRankingPlot],
 ) -> None:
     tied = stability_result.per_feature.assign(
         selection_frequency=0.5, top_k_frequency=0.25, mean_abs_shap=0.0
     )
     plot = plot_type(ShapPlotSpec(top_k=1, n_folds=4, max_display=1))
-    plot.draw(figure, rank_features(tied))
+    figure = plot.draw(rank_features(tied))
     labels = figure.axes[0].get_yticklabels()
     assert [label.get_text().split()[0] for label in labels] == ["locus_a"]
 

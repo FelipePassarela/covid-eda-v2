@@ -3,6 +3,8 @@ import seaborn as sns
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from ..components.figure import create_feature_figure
+
 _MIN_VIOLIN_OBSERVATIONS = 3
 
 
@@ -10,15 +12,17 @@ class FeatureImportancePlot:
     def __init__(self, feature_names: list[str]) -> None:
         self._feature_names = feature_names
 
-    def draw(self, figure: Figure, per_fold: pd.DataFrame) -> None:
+    def draw(self, per_fold: pd.DataFrame) -> Figure:
         violin_observations, tick_observations = self._split_observations(per_fold)
 
+        figure = create_feature_figure(len(self._feature_names))
         with sns.axes_style("whitegrid"):
             axis = figure.subplots()
             self._draw_violins(axis, violin_observations)
             self._draw_observation_ticks(axis, tick_observations)
             self._format_importance_axis(axis)
             figure.suptitle("SHAP importance distribution", fontweight="bold")
+        return figure
 
     def _split_observations(
         self, per_fold: pd.DataFrame

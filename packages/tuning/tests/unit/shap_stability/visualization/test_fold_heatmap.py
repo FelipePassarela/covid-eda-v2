@@ -1,6 +1,5 @@
 import numpy as np
 from matplotlib.collections import PathCollection, QuadMesh
-from matplotlib.figure import Figure
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
 from covid_tuning.shap_stability.visualization.plots.fold_heatmap import FoldHeatmapPlot
@@ -8,10 +7,9 @@ from covid_tuning.shap_stability.visualization.plots.fold_heatmap import FoldHea
 
 def test_fold_heatmap_keeps_all_folds_and_separates_absence_from_zero(
     stability_result: ShapStabilityResult,
-    figure: Figure,
 ) -> None:
     plot = FoldHeatmapPlot(["locus_a", "locus_b"])
-    plot.draw(figure, stability_result.per_fold)
+    figure = plot.draw(stability_result.per_fold)
 
     heatmap = figure.axes[0]
 

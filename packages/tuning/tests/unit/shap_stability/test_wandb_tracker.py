@@ -2,21 +2,35 @@ from unittest.mock import Mock
 
 import pytest
 from matplotlib import pyplot as plt
+from matplotlib.figure import Figure
 from wandb import Image, Run
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
-from covid_tuning.shap_stability.visualization import ShapPlotSpec, ShapStabilityPlotter
+from covid_tuning.shap_stability.visualization import ShapStabilityFigures
 from covid_tuning.shap_stability.wandb_tracker import WandBShapStabilityTracker
 
 
+@pytest.fixture
+def figures() -> ShapStabilityFigures:
+    return ShapStabilityFigures(
+        feature_frequencies=Figure(),
+        importance_ranking=Figure(),
+        combined_ranking=Figure(),
+        feature_importance=Figure(),
+        per_fold=Figure(),
+        sample_beeswarm=Figure(),
+    )
+
+
 def test_shap_stability_tracker_logs_tables_and_images_to_the_supplied_run(
-    stability_result: ShapStabilityResult, existing_figures: set[int]
+    stability_result: ShapStabilityResult,
+    figures: ShapStabilityFigures,
+    existing_figures: set[int],
 ) -> None:
     run = Mock(spec=Run)
 
-    plotter = ShapStabilityPlotter(ShapPlotSpec(top_k=1, n_folds=4))
-    tracker = WandBShapStabilityTracker(run, plotter=plotter)
-    tracker.track_result(stability_result)
+    tracker = WandBShapStabilityTracker(run)
+    tracker.track_result(stability_result, figures)
 
     run.log.assert_called_once()
     logged_result = run.log.call_args.args[0]
@@ -47,15 +61,16 @@ def test_shap_stability_tracker_logs_tables_and_images_to_the_supplied_run(
     run.finish.assert_not_called()
 
 
-def test_shap_stability_tracker_closes_figures_when_logging_fails(
-    stability_result: ShapStabilityResult, existing_figures: set[int]
+def test_shap_stability_tracker_leaves_pyplot_untouched_when_logging_fails(
+    stability_result: ShapStabilityResult,
+    figures: ShapStabilityFigures,
+    existing_figures: set[int],
 ) -> None:
     run = Mock(spec=Run)
     run.log.side_effect = RuntimeError("logging failed")
-    plotter = ShapStabilityPlotter(ShapPlotSpec(top_k=1, n_folds=4))
-    tracker = WandBShapStabilityTracker(run, plotter=plotter)
+    tracker = WandBShapStabilityTracker(run)
 
     with pytest.raises(RuntimeError, match="logging failed"):
-        tracker.track_result(stability_result)
+        tracker.track_result(stability_result, figures)
 
     assert set(plt.get_fignums()) == existing_figures
