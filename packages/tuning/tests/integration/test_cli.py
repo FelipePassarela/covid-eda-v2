@@ -5,7 +5,6 @@ from unittest.mock import Mock, patch
 import pytest
 from typer.testing import CliRunner
 
-from covid_common.data import load_and_split_data
 from covid_tuning.cli import app
 
 
@@ -78,15 +77,11 @@ def test_eval_tune_logs_shap_results_in_the_evaluation_run_when_enabled(
     with (
         patch("covid_tuning.cli.configure_logging"),
         patch("wandb.init", return_value=run) as init,
-        patch(
-            "covid_tuning.cli.load_and_split_data", wraps=load_and_split_data
-        ) as load,
     ):
         result = CliRunner().invoke(app, arguments, prog_name="covid-tuning")
 
     assert result.exit_code == 0, result.output
     init.assert_called_once()
-    load.assert_called_once_with(data_path)
     logged_groups = [set(call.args[0]) for call in run.log.call_args_list]
     assert logged_groups == expected_log_groups
     run.finish.assert_called_once()

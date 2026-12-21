@@ -2,8 +2,8 @@ from wandb import Image, Run
 
 from covid_tuning.common.wand_utils import to_wandb_table
 
-from .result import ShapStabilityResult
-from .visualization import ShapStabilityFigures
+from ..result import ShapStabilityResult
+from ..visualization import ShapStabilityFigures
 
 
 class WandBShapStabilityTracker:
