@@ -1,5 +1,5 @@
 from pathlib import Path
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock, call, patch
 
 import numpy as np
 import pandas as pd
@@ -11,6 +11,7 @@ from covid_model.eval import evaluate
 from covid_model.eval.context import EvaluationContext
 from covid_model.eval.result import EvaluationResult
 from covid_model.eval.tracker import EvaluationTracker
+from covid_model.eval.wandb_tracker import WandBEvaluationTracker
 
 
 def test_evaluate_tracks_inputs_and_results_in_order(
@@ -61,6 +62,20 @@ def test_evaluate_tracks_predictions_and_positive_class_scores(
     pd.testing.assert_series_equal(result.y_score, expected_scores)
 
 
+def test_wandb_reports_negative_mcc_and_secondary_scores() -> None:
+    result = EvaluationResult.from_predictions(pd.Series([0, 1]), pd.Series([1, 0]))
+    run = MagicMock(summary={})
+    with (
+        patch("wandb.init", return_value=run),
+        patch("wandb.plot.confusion_matrix"),
+        WandBEvaluationTracker("dummy", {}) as tracker,
+    ):
+        tracker.track_result(result)
+
+    assert run.summary["result/matthews_corrcoef"] == -1
+    assert run.summary["result/f1"] == 0
+
+
 def test_evaluate_prints_metrics_and_confusion_matrix(
     pipeline_path: Path,
     data_path: Path,
@@ -71,13 +86,16 @@ def test_evaluate_prints_metrics_and_confusion_matrix(
     evaluate(pipeline_path, data_path, tracker)
 
     output = capsys.readouterr().out
-    for label in (
-        "Evaluation scores:",
+    assert output.splitlines()[1].split() == [
+        "matthews_corrcoef",
         "balanced_accuracy",
+        "roc_auc",
         "recall",
         "precision",
         "f1",
-        "roc_auc",
+    ]
+    for label in (
+        "Evaluation scores:",
         "Confusion matrix:",
         "actual_negative",
         "actual_positive",

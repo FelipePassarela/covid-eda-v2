@@ -43,10 +43,11 @@ def test_fit_trains_and_saves_model(spec: TrainingSpec) -> None:
 
 
 def test_tune_threshold_trains_and_saves_tuned_model(spec: TrainingSpec) -> None:
-    tune_threshold(spec, scoring="f1")
+    tune_threshold(spec, scoring="matthews_corrcoef")
 
     saved_model = _assert_saved_model_is_fitted(spec.model_output_path)
     assert isinstance(saved_model, TunedThresholdClassifierCV)
+    assert saved_model.scoring == "matthews_corrcoef"
     _assert_model_threshold_is_tuned(saved_model)
 
 

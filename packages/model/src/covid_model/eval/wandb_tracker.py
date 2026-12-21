@@ -50,13 +50,7 @@ class WandBEvaluationTracker:
 
     def track_result(self, result: EvaluationResult) -> None:
         self._run.summary.update(
-            {
-                "result/balanced_accuracy": result.balanced_accuracy,
-                "result/precision": result.precision,
-                "result/recall": result.recall,
-                "result/f1": result.f1,
-                "result/roc_auc": result.roc_auc,
-            }
+            {f"result/{name}": score for name, score in result.scores.items()}
         )
 
         confusion_matrix = wandb.plot.confusion_matrix(
