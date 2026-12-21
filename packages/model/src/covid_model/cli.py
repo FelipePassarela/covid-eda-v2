@@ -11,7 +11,7 @@ from covid_model.eval import evaluate
 from covid_model.eval.tracking import WandBEvaluationTracker
 from covid_model.explain import ExplainingSpec, explain
 from covid_model.explain.tracking import WandBExplainingTracker
-from covid_model.train import fit, tune_threshold
+from covid_model.train import train
 from covid_model.train.spec_factory import training_spec_from_config
 from covid_model.train.tracking import WandBTrainingTracker
 
@@ -24,7 +24,7 @@ app = typer.Typer(help="Train, evaluate, and explain models.", no_args_is_help=T
     add_help_option=False,
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
 )
-def train(context: typer.Context) -> None:
+def train_command(context: typer.Context) -> None:
     original_argv = sys.argv
     sys.argv = [context.command_path, *context.args]
     try:
@@ -40,13 +40,9 @@ def _train(config: DictConfig) -> None:
     configure_logging(paths.LOGS_DIR / "train.log")
     log_config(config)
 
-    config_for_wandb = prepare_config_for_wandb(config)
-    with WandBTrainingTracker(config=config_for_wandb) as tracker:
-        spec = training_spec_from_config(config, tracker)
-        if config.tune_threshold:
-            tune_threshold(spec, scoring=config.tuning_scoring)
-        else:
-            fit(spec)
+    spec = training_spec_from_config(config)
+    with WandBTrainingTracker(config=prepare_config_for_wandb(config)) as tracker:
+        train(spec, tracker)
 
 
 @app.command("eval", help="Evaluate a trained model.")

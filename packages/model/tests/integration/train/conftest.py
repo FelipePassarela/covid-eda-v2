@@ -15,12 +15,11 @@ def tracker() -> MagicMock:
 
 
 @pytest.fixture()
-def spec(tmp_path: Path, data_path: Path, tracker: MagicMock) -> TrainingSpec:
+def spec(tmp_path: Path, data_path: Path) -> TrainingSpec:
     classifier = LogisticRegression(solver="saga", random_state=42)
 
     return TrainingSpec(
         model=Pipeline(steps=[("clf", classifier)]),
         data_path=data_path,
         model_output_path=tmp_path / "model.pkl",
-        tracker=tracker,
     )

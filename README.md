@@ -44,7 +44,7 @@ uv run covid-model explain models/xgboost-tree.joblib --data-path data/interim/t
 
 `train` usa a partição de treino e salva o pipeline ajustado em `models/`. `eval` usa a partição de teste por padrão e apresenta MCC, acurácia balanceada, ROC AUC, recall, precisão e F1, nessa ordem. `explain` registra um gráfico beeswarm e a importância média absoluta de cada variável segundo SHAP.
 
-Os pipelines disponíveis incluem um baseline `dummy`, regressão logística, SVM, XGBoost, LightGBM e CatBoost. Para ajustar o limiar de decisão durante o treinamento, acrescente `tune_threshold=true` ao comando `train`. Por padrão, esse ajuste maximiza o MCC por validação cruzada nos dados de treino.
+Os pipelines disponíveis incluem um baseline `dummy`, regressão logística, SVM, XGBoost, LightGBM e CatBoost. Para ajustar o limiar de decisão durante o treinamento, acrescente `tune_threshold=true` ao comando `train`. Por padrão, esse ajuste maximiza o MCC nos dados de treino com 5 repetições de 5 folds estratificados. Use `tuning_scoring` para alterar a métrica e `threshold_cv.n_splits`, `threshold_cv.n_repeats`, `threshold_cv.n_jobs` e `seed` para configurar a validação cruzada.
 
 ## 🔍 Busca de hiperparâmetros
 

@@ -2,8 +2,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from imblearn.pipeline import Pipeline
+from sklearn.model_selection import RepeatedStratifiedKFold
 
-from covid_model.train.tracking import TrainingTracker
+
+@dataclass(frozen=True)
+class ThresholdTuningSpec:
+    scoring: str
+    cv: RepeatedStratifiedKFold
+    n_jobs: int
 
 
 @dataclass(frozen=True)
@@ -11,4 +17,4 @@ class TrainingSpec:
     model: Pipeline
     data_path: Path
     model_output_path: Path
-    tracker: TrainingTracker
+    threshold_tuning: ThresholdTuningSpec | None = None
