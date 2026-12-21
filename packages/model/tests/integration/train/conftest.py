@@ -6,7 +6,7 @@ from imblearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
 
 from covid_model.train import TrainingSpec
-from covid_model.train.tracker import TrainingTracker
+from covid_model.train.tracking import TrainingTracker
 
 
 @pytest.fixture()

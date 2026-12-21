@@ -7,7 +7,7 @@ from covid_common.pipeline import load_pipeline
 from covid_model.eval.context import EvaluationContext
 from covid_model.eval.result import EvaluationResult
 from covid_model.eval.result_presenter import present_evaluation_result
-from covid_model.eval.tracker import EvaluationTracker
+from covid_model.eval.tracking import EvaluationTracker
 
 
 def evaluate(pipeline_path: Path, data_path: Path, tracker: EvaluationTracker) -> None:

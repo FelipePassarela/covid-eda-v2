@@ -14,7 +14,7 @@ from covid_tuning.eval.tuning_evaluation_spec_factory import (
 from covid_tuning.eval.visualization.boxplot import plot_boxplot
 from covid_tuning.evaluation_workflow import EvaluationWorkflow
 from covid_tuning.search import tune
-from covid_tuning.search.tracking import WAndBTuningTracker
+from covid_tuning.search.tracking import WandBTuningTracker
 from covid_tuning.search.tuning_spec_factory import tuning_spec_from_config
 from covid_tuning.shap_stability.spec_factory import shap_stability_spec_from_config
 from covid_tuning.shap_stability.tracking import WandBShapStabilityTracker
@@ -65,7 +65,7 @@ def _tune(config: DictConfig) -> None:
     spec = tuning_spec_from_config(config)
     log_config(config)
 
-    tracker = WAndBTuningTracker(config=prepare_config_for_wandb(config))
+    tracker = WandBTuningTracker(config=prepare_config_for_wandb(config))
     with tracker:
         tune(spec, tracker)
 

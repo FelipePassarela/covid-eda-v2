@@ -6,7 +6,7 @@ from covid_model.explain.result import ExplainingResult
 from covid_model.explain.spec import ExplainingSpec
 
 
-class WandbExplainingTracker:
+class WandBExplainingTracker:
     def __init__(self, run_name: str) -> None:
         self._run_name = run_name
 

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from covid_model.eval import evaluate
-from covid_model.eval.tracker import EvaluationTracker
+from covid_model.eval.tracking import EvaluationTracker
 
 
 @pytest.fixture()

@@ -12,7 +12,7 @@ from covid_common.shap import (
 from covid_model.explain.result import ExplainingResult
 from covid_model.explain.shap_plot import plot_shap_explanation
 from covid_model.explain.spec import ExplainingSpec
-from covid_model.explain.tracker import ExplainingTracker
+from covid_model.explain.tracking import ExplainingTracker
 
 
 def explain(spec: ExplainingSpec, tracker: ExplainingTracker) -> None:

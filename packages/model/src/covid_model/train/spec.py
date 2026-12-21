@@ -3,7 +3,7 @@ from pathlib import Path
 
 from imblearn.pipeline import Pipeline
 
-from covid_model.train.tracker import TrainingTracker
+from covid_model.train.tracking import TrainingTracker
 
 
 @dataclass(frozen=True)

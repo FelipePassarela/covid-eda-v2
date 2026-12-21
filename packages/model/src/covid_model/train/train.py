@@ -9,7 +9,7 @@ from covid_common.data import load_and_split_data
 from covid_common.pipeline import save_pipeline
 from covid_common.seed import RANDOM_STATE
 from covid_model.train.spec import TrainingSpec
-from covid_model.train.tracker import TrainingTracker
+from covid_model.train.tracking import TrainingTracker
 
 
 def fit(spec: TrainingSpec) -> None:

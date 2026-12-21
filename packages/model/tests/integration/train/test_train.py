@@ -11,7 +11,7 @@ from covid_common.feature import ColumnDropper
 from covid_common.pipeline import load_pipeline
 from covid_model.train import TrainingSpec, fit, tune_threshold
 from covid_model.train.spec_factory import training_spec_from_config
-from covid_model.train.tracker import TrainingTracker
+from covid_model.train.tracking import TrainingTracker
 
 
 def test_training_config_builds_shared_pipeline(data_path: Path) -> None:
