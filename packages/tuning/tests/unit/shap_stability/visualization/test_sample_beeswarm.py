@@ -1,4 +1,3 @@
-from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
@@ -7,24 +6,27 @@ import shap
 from matplotlib.axes import Axes
 from matplotlib.collections import PathCollection
 from matplotlib.colors import to_rgba
+from matplotlib.figure import Figure
 from shap.plots.colors import red_blue
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
-from covid_tuning.shap_stability.visualization import plot_shap_stability
+from covid_tuning.shap_stability.visualization import ShapPlotSpec
+from covid_tuning.shap_stability.visualization.plots.sample_beeswarm import (
+    SampleBeeswarmPlot,
+)
 
 
 def test_sample_beeswarm_aligns_shap_and_feature_values_in_frequency_order(
     stability_result: ShapStabilityResult,
+    figure: Figure,
 ) -> None:
     per_feature = stability_result.per_feature.assign(
         top_k_folds=[1, 2, 1], top_k_frequency=[0.25, 0.50, 0.25]
     )
-    result = replace(stability_result, per_feature=per_feature)
+    plot = SampleBeeswarmPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=2))
 
-    with (
-        patch("shap.plots.beeswarm", wraps=shap.plots.beeswarm) as beeswarm,
-        plot_shap_stability(result, top_k=1, n_folds=4, max_display=2),
-    ):
+    with patch("shap.plots.beeswarm", wraps=shap.plots.beeswarm) as beeswarm:
+        plot.draw(figure, stability_result.per_sample, per_feature)
         beeswarm.assert_called_once()
         (explanation,) = beeswarm.call_args.args
         assert explanation.feature_names == [
@@ -44,20 +46,22 @@ def test_sample_beeswarm_aligns_shap_and_feature_values_in_frequency_order(
 
 def test_sample_beeswarm_prefers_recurring_top_k_features_over_a_larger_peak(
     stability_result: ShapStabilityResult,
+    figure: Figure,
 ) -> None:
-    with plot_shap_stability(
-        stability_result, top_k=1, n_folds=4, max_display=3
-    ) as figures:
-        axis = figures.sample_beeswarm.axes[0]
-        assert _feature_labels_top_to_bottom(axis) == [
-            "locus_a (Top K 2/4 · Selected 3/4)",
-            "locus_b (Top K 1/4 · Selected 2/4)",
-            "locus_c (Top K 1/4 · Selected 1/4)",
-        ]
+    plot = SampleBeeswarmPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=3))
+    plot.draw(figure, stability_result.per_sample, stability_result.per_feature)
+
+    axis = figure.axes[0]
+    assert _feature_labels_top_to_bottom(axis) == [
+        "locus_a (Top K 2/4 · Selected 3/4)",
+        "locus_b (Top K 1/4 · Selected 2/4)",
+        "locus_c (Top K 1/4 · Selected 1/4)",
+    ]
 
 
 def test_sample_beeswarm_breaks_frequency_ties_by_selection_then_name(
     stability_result: ShapStabilityResult,
+    figure: Figure,
 ) -> None:
     per_feature = stability_result.per_feature.assign(
         top_k_folds=1,
@@ -66,80 +70,80 @@ def test_sample_beeswarm_breaks_frequency_ties_by_selection_then_name(
         selection_frequency=[0.50, 0.25, 0.50],
     )
 
+    plot = SampleBeeswarmPlot(ShapPlotSpec(top_k=1, n_folds=4))
     for summary in (per_feature, per_feature.iloc[::-1]):
-        with plot_shap_stability(
-            replace(stability_result, per_feature=summary), top_k=1, n_folds=4
-        ) as figures:
-            axis = figures.sample_beeswarm.axes[0]
-            assert _feature_labels_top_to_bottom(axis) == [
-                "locus_a (Top K 1/4 · Selected 2/4)",
-                "locus_c (Top K 1/4 · Selected 2/4)",
-                "locus_b (Top K 1/4 · Selected 1/4)",
-            ]
+        figure.clear()
+        plot.draw(figure, stability_result.per_sample, summary)
+        axis = figure.axes[0]
+        assert _feature_labels_top_to_bottom(axis) == [
+            "locus_a (Top K 1/4 · Selected 2/4)",
+            "locus_c (Top K 1/4 · Selected 2/4)",
+            "locus_b (Top K 1/4 · Selected 1/4)",
+        ]
 
 
 def test_sample_beeswarm_groups_remaining_features(
     stability_result: ShapStabilityResult,
+    figure: Figure,
 ) -> None:
-    with plot_shap_stability(
-        stability_result, top_k=1, n_folds=4, max_display=2
-    ) as figures:
-        axis = figures.sample_beeswarm.axes[0]
-        assert _feature_labels_top_to_bottom(axis) == [
-            "locus_a (Top K 2/4 · Selected 3/4)",
-            "Sum of 2 other features",
-        ]
+    plot = SampleBeeswarmPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=2))
+    plot.draw(figure, stability_result.per_sample, stability_result.per_feature)
+
+    axis = figure.axes[0]
+    assert _feature_labels_top_to_bottom(axis) == [
+        "locus_a (Top K 2/4 · Selected 3/4)",
+        "Sum of 2 other features",
+    ]
 
 
 def test_sample_beeswarm_keeps_labels_inside_figure(
     stability_result: ShapStabilityResult,
+    figure: Figure,
 ) -> None:
-    with plot_shap_stability(
-        stability_result, top_k=1, n_folds=4, max_display=2
-    ) as figures:
-        figure = figures.sample_beeswarm
-        figure.canvas.draw()
-        assert all(
-            label.get_window_extent().x0 >= figure.bbox.x0
-            for label in figure.axes[0].get_yticklabels()
-        )
+    plot = SampleBeeswarmPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=2))
+    plot.draw(figure, stability_result.per_sample, stability_result.per_feature)
+
+    figure.canvas.draw()
+    assert all(
+        label.get_window_extent().x0 >= figure.bbox.x0
+        for label in figure.axes[0].get_yticklabels()
+    )
 
 
 def test_sample_beeswarm_colors_points_by_original_feature_value(
     stability_result: ShapStabilityResult,
+    figure: Figure,
 ) -> None:
     samples = stability_result.per_sample
-    single_feature = replace(
-        stability_result, per_sample=samples.loc[samples["feature"].eq("locus_a")]
-    )
-    with plot_shap_stability(
-        single_feature, top_k=1, n_folds=4, max_display=1
-    ) as figures:
-        figure = figures.sample_beeswarm
-        figure.canvas.draw()
-        assert len(figure.axes) == 2
-        beeswarm, colorbar = figure.axes
+    single_feature = samples.loc[samples["feature"].eq("locus_a")]
+    plot = SampleBeeswarmPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=1))
+    plot.draw(figure, single_feature, stability_result.per_feature)
 
-        colors_by_shap_value = {}
-        for collection in beeswarm.collections:
-            if isinstance(collection, PathCollection):
-                offsets = np.asarray(collection.get_offsets(), dtype=float)
-                colors = np.asarray(collection.get_facecolor(), dtype=float)
-                for (shap_value, _), color in zip(offsets, colors, strict=True):
-                    colors_by_shap_value[shap_value] = color[:3]
+    figure.canvas.draw()
+    assert len(figure.axes) == 2
+    beeswarm, colorbar = figure.axes
 
-        np.testing.assert_allclose(colors_by_shap_value[-0.20], red_blue(1.0)[:3])
-        np.testing.assert_allclose(colors_by_shap_value[0.15], red_blue(0.0)[:3])
-        np.testing.assert_allclose(colors_by_shap_value[0.00], to_rgba("#777777")[:3])
-        assert [tick.get_text() for tick in colorbar.get_yticklabels()] == [
-            "Low",
-            "High",
-        ]
-        assert colorbar.get_ylabel() == "Feature value"
+    colors_by_shap_value = {}
+    for collection in beeswarm.collections:
+        if isinstance(collection, PathCollection):
+            offsets = np.asarray(collection.get_offsets(), dtype=float)
+            colors = np.asarray(collection.get_facecolor(), dtype=float)
+            for (shap_value, _), color in zip(offsets, colors, strict=True):
+                colors_by_shap_value[shap_value] = color[:3]
+
+    np.testing.assert_allclose(colors_by_shap_value[-0.20], red_blue(1.0)[:3])
+    np.testing.assert_allclose(colors_by_shap_value[0.15], red_blue(0.0)[:3])
+    np.testing.assert_allclose(colors_by_shap_value[0.00], to_rgba("#777777")[:3])
+    assert [tick.get_text() for tick in colorbar.get_yticklabels()] == [
+        "Low",
+        "High",
+    ]
+    assert colorbar.get_ylabel() == "Feature value"
 
 
 def test_sample_beeswarm_keeps_coincident_samples_within_their_feature_row(
     stability_result: ShapStabilityResult,
+    figure: Figure,
 ) -> None:
     sample_count = 249
     per_sample = pd.DataFrame(
@@ -150,19 +154,18 @@ def test_sample_beeswarm_keeps_coincident_samples_within_their_feature_row(
             "n_explanations": 1,
         }
     )
-    repeated_zero = replace(stability_result, per_sample=per_sample)
 
-    with plot_shap_stability(
-        repeated_zero, top_k=1, n_folds=4, max_display=1
-    ) as figures:
-        figures.sample_beeswarm.canvas.draw()
-        (beeswarm,) = figures.sample_beeswarm.axes
-        points = _scatter_points(beeswarm)
+    plot = SampleBeeswarmPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=1))
+    plot.draw(figure, per_sample, stability_result.per_feature)
 
-        assert len(points) == sample_count
-        np.testing.assert_array_equal(points[:, 0], np.zeros(sample_count))
-        assert len(np.unique(points[:, 1])) == sample_count
-        assert np.max(np.abs(points[:, 1])) < 0.5
+    figure.canvas.draw()
+    (beeswarm,) = figure.axes
+    points = _scatter_points(beeswarm)
+
+    assert len(points) == sample_count
+    np.testing.assert_array_equal(points[:, 0], np.zeros(sample_count))
+    assert len(np.unique(points[:, 1])) == sample_count
+    assert np.max(np.abs(points[:, 1])) < 0.5
 
 
 def _feature_labels_top_to_bottom(axis: Axes) -> list[str]:

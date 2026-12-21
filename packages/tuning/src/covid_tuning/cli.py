@@ -19,6 +19,7 @@ from covid_tuning.search.tracking import WAndBTuningTracker
 from covid_tuning.search.tuning_spec_factory import tuning_spec_from_config
 from covid_tuning.shap_stability import calculate_shap_stability
 from covid_tuning.shap_stability.spec_factory import shap_stability_spec_from_config
+from covid_tuning.shap_stability.visualization import ShapPlotSpec, ShapStabilityPlotter
 from covid_tuning.shap_stability.wandb_tracker import WandBShapStabilityTracker
 
 app = typer.Typer(
@@ -90,9 +91,11 @@ def _eval_tune(config: DictConfig) -> None:
         evaluation = evaluate_tuning(spec, tracker, X=X, y=y)
         if stability_spec is not None:
             stability = calculate_shap_stability(evaluation, X, stability_spec)
-            stability_tracker = WandBShapStabilityTracker(
-                tracker.run,
+            plot_spec = ShapPlotSpec(
                 top_k=stability_spec.top_k,
                 n_folds=spec.outer_cv.get_n_splits(),
+            )
+            stability_tracker = WandBShapStabilityTracker(
+                tracker.run, plotter=ShapStabilityPlotter(plot_spec)
             )
             stability_tracker.track_result(stability)

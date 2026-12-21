@@ -1,38 +1,36 @@
-from collections.abc import Generator
-from contextlib import contextmanager
-
 import numpy as np
 import pandas as pd
 import shap
-from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
-from ..ranking import select_features_by_frequency
+from ...ranking import select_features_by_frequency
+from ..spec import ShapPlotSpec
 
 
-@contextmanager
-def plot_sample_beeswarm(
-    per_sample: pd.DataFrame,
-    per_feature: pd.DataFrame,
-    *,
-    max_display: int,
-    n_folds: int,
-) -> Generator[Figure]:
-    figure = plt.figure()
-    try:
-        if not per_sample.empty:
-            explanation = _sample_explanation(per_sample, per_feature, n_folds)
-            feature_order = np.arange(explanation.values.shape[1])
-            shap.plots.beeswarm(
-                explanation,
-                order=feature_order,
-                show=False,
-                max_display=max_display,
-            )
-            figure.tight_layout()
-        yield figure
-    finally:
-        plt.close(figure)
+class SampleBeeswarmPlot:
+    def __init__(self, spec: ShapPlotSpec) -> None:
+        self._spec = spec
+
+    def draw(
+        self, figure: Figure, per_sample: pd.DataFrame, per_feature: pd.DataFrame
+    ) -> None:
+        if per_sample.empty:
+            return
+
+        explanation = _sample_explanation(per_sample, per_feature, self._spec.n_folds)
+        feature_order = np.arange(explanation.values.shape[1])
+        # SHAP disables automatic sizing when an explicit axis is supplied.
+        visible_rows = min(len(feature_order), self._spec.max_display)
+        figure.set_size_inches(8, 1.5 + 0.4 * visible_rows)
+        shap.plots.beeswarm(
+            explanation,
+            order=feature_order,
+            show=False,
+            max_display=self._spec.max_display,
+            ax=figure.subplots(),
+            plot_size=None,
+        )
+        figure.tight_layout()
 
 
 def _sample_explanation(

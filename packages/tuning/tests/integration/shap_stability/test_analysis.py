@@ -13,7 +13,7 @@ from sklearn.linear_model import LogisticRegression
 
 from covid_tuning.eval import OuterFoldResult, TuningEvaluationResult
 from covid_tuning.shap_stability import ShapStabilitySpec, calculate_shap_stability
-from covid_tuning.shap_stability.visualization import plot_shap_stability
+from covid_tuning.shap_stability.visualization import ShapPlotSpec, ShapStabilityPlotter
 
 
 def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -> None:
@@ -93,7 +93,8 @@ def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
     assert short_fold_importances["feature"].tolist() == ["low"]
     assert short_fold_importances["in_top_k"].tolist() == [True]
 
-    with plot_shap_stability(stability, top_k=spec.top_k, n_folds=30) as figures:
+    plotter = ShapStabilityPlotter(ShapPlotSpec(top_k=spec.top_k, n_folds=30))
+    with plotter.plot(stability) as figures:
         labels = figures.sample_beeswarm.axes[0].get_yticklabels()
         assert [label.get_text() for label in reversed(labels)] == [
             "recurring (Top K 28/30 · Selected 28/30)",

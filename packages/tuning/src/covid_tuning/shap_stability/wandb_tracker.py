@@ -3,21 +3,18 @@ from wandb import Image, Run
 from covid_tuning.common.wand_utils import to_wandb_table
 
 from .result import ShapStabilityResult
-from .visualization import plot_shap_stability
+from .visualization import ShapStabilityPlotter
 
 
 class WandBShapStabilityTracker:
     """Record SHAP stability tables and figures in a supplied Weights & Biases run."""
 
-    def __init__(self, run: Run, *, top_k: int, n_folds: int) -> None:
+    def __init__(self, run: Run, *, plotter: ShapStabilityPlotter) -> None:
         self._run = run
-        self._top_k = top_k
-        self._n_folds = n_folds
+        self._plotter = plotter
 
     def track_result(self, result: ShapStabilityResult) -> None:
-        with plot_shap_stability(
-            result, top_k=self._top_k, n_folds=self._n_folds
-        ) as figures:
+        with self._plotter.plot(result) as figures:
             self._run.log(
                 {
                     "result/shap_stability/per_fold": to_wandb_table(result.per_fold),

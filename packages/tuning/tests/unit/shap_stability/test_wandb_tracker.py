@@ -5,6 +5,7 @@ from matplotlib import pyplot as plt
 from wandb import Image, Run
 
 from covid_tuning.shap_stability.result import ShapStabilityResult
+from covid_tuning.shap_stability.visualization import ShapPlotSpec, ShapStabilityPlotter
 from covid_tuning.shap_stability.wandb_tracker import WandBShapStabilityTracker
 
 
@@ -13,7 +14,8 @@ def test_shap_stability_tracker_logs_tables_and_images_to_the_supplied_run(
 ) -> None:
     run = Mock(spec=Run)
 
-    tracker = WandBShapStabilityTracker(run, top_k=1, n_folds=4)
+    plotter = ShapStabilityPlotter(ShapPlotSpec(top_k=1, n_folds=4))
+    tracker = WandBShapStabilityTracker(run, plotter=plotter)
     tracker.track_result(stability_result)
 
     run.log.assert_called_once()
@@ -50,7 +52,8 @@ def test_shap_stability_tracker_closes_figures_when_logging_fails(
 ) -> None:
     run = Mock(spec=Run)
     run.log.side_effect = RuntimeError("logging failed")
-    tracker = WandBShapStabilityTracker(run, top_k=1, n_folds=4)
+    plotter = ShapStabilityPlotter(ShapPlotSpec(top_k=1, n_folds=4))
+    tracker = WandBShapStabilityTracker(run, plotter=plotter)
 
     with pytest.raises(RuntimeError, match="logging failed"):
         tracker.track_result(stability_result)

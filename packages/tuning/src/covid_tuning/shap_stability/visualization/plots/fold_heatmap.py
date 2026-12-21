@@ -7,30 +7,25 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from ..ranking import select_features_by_frequency
-
 _ABSENT_COLOR = "#e2e8ef"
 _MARKER_OUTLINE = "#273b53"
 
 
-def draw_fold_heatmap(
-    figure: Figure,
-    per_fold: pd.DataFrame,
-    per_feature: pd.DataFrame,
-    *,
-    max_display: int,
-) -> None:
-    features = select_features_by_frequency(per_feature, max_display=max_display)
-    importances, top_k = _prepare_fold_matrices(per_fold, features["feature"].tolist())
-    fold_count = importances.shape[1]
-    figure.set_figwidth(min(20.0, max(8.0, 4.0 + 0.28 * fold_count)))
+class FoldHeatmapPlot:
+    def __init__(self, feature_names: list[str]) -> None:
+        self._feature_names = feature_names
 
-    axis = figure.subplots()
-    _draw_importance_cells(axis, importances)
-    _draw_top_k_markers(axis, top_k)
-    _label_outer_folds(axis, importances)
-    _add_heatmap_legend(figure)
-    figure.suptitle("SHAP importance across outer folds", fontweight="bold")
+    def draw(self, figure: Figure, per_fold: pd.DataFrame) -> None:
+        importances, top_k = _prepare_fold_matrices(per_fold, self._feature_names)
+        fold_count = importances.shape[1]
+        figure.set_figwidth(min(20.0, max(8.0, 4.0 + 0.28 * fold_count)))
+
+        axis = figure.subplots()
+        _draw_importance_cells(axis, importances)
+        _draw_top_k_markers(axis, top_k)
+        _label_outer_folds(axis, importances)
+        _add_heatmap_legend(figure)
+        figure.suptitle("SHAP importance across outer folds", fontweight="bold")
 
 
 def _prepare_fold_matrices(
