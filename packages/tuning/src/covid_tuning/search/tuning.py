@@ -18,7 +18,7 @@ def _tune(spec: TuningSpec) -> TuningResult:
     X, y = load_and_split_data(spec.data_path)
     search = build_optuna_search(spec)
     search.fit(X, y)
-    fitted_search = OptunaSearchCVAdapter(search, spec.scoring[0])
+    fitted_search = OptunaSearchCVAdapter(search, spec.primary_metric)
     return TuningResult.from_fitted_search(fitted_search)
 
 
@@ -27,7 +27,7 @@ def build_optuna_search(spec: TuningSpec) -> OptunaSearchCV:
         estimator=spec.pipeline,
         param_distributions=spec.param_distributions,
         n_trials=spec.n_searches,
-        scoring=spec.scoring[0],
+        scoring=spec.primary_metric,
         # Optuna accepts sklearn-compatible splitters, including repeated splitters.
         cv=spec.cv,  # ty: ignore[invalid-argument-type]
         refit=True,

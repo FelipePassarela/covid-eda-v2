@@ -51,6 +51,7 @@ class WAndBTuningTracker:
                 f"{group}/search/cv": repr(spec.cv),
                 f"{group}/search/n_splits": n_splits_per_repeat,
                 f"{group}/search/n_fold_repeats": n_repeats,
+                f"{group}/search/primary_metric": spec.primary_metric,
                 f"{group}/search/scoring": spec.scoring,
             }
         )

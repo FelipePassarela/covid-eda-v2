@@ -13,4 +13,6 @@ def test_train_subcommand_passes_override_and_config_flag_to_hydra() -> None:
 
     assert result.exit_code == 0, result.output
     assert "_target_: xgboost.XGBClassifier" in result.output
+    assert "tuning_scoring: matthews_corrcoef" in result.output
+    assert "tune_threshold: false" in result.output
     assert sys.argv is original_argv

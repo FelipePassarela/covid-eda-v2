@@ -39,7 +39,7 @@ def evaluation_scoring_spec(
     request: pytest.FixtureRequest, evaluation_spec: TuningEvaluationSpec
 ) -> TuningEvaluationSpec:
     classifier, parameter, value = request.param
-    metrics = ["roc_auc", "average_precision", "balanced_accuracy"]
+    metrics = ["matthews_corrcoef", "balanced_accuracy", "roc_auc", "average_precision"]
     if hasattr(classifier, "predict_proba"):
         metrics.append("neg_log_loss")
 

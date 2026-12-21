@@ -15,7 +15,7 @@ from covid_tuning.eval.visualization.presenter import (
 
 def plot_boxplot(
     cv_results: list[Path],
-    metric: str = "test_balanced_accuracy",
+    metric: str = "test_matthews_corrcoef",
     output_path: Path = REPORTS_DIR / "tuning-evaluation" / "boxplot.png",
 ) -> None:
     boxplot_data = create_boxplot_data(cv_results, metric)

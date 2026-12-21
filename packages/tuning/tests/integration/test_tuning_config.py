@@ -14,6 +14,7 @@ from covid_tuning.eval.tracking import WandBTuningEvaluationTracker
 from covid_tuning.eval.tuning_evaluation_spec_factory import (
     tuning_evaluation_spec_from_config,
 )
+from covid_tuning.search.tuning import build_optuna_search
 from covid_tuning.search.tuning_spec_factory import tuning_spec_from_config
 
 
@@ -49,6 +50,22 @@ def test_search_can_opt_into_the_selectk_distribution(data_path: Path) -> None:
     spec = tuning_spec_from_config(config)
 
     assert isinstance(spec.param_distributions["selector__k"], IntDistribution)
+
+
+def test_default_searches_prioritize_mcc(data_path: Path) -> None:
+    with initialize_config_module(config_module="covid_tuning.conf", version_base=None):
+        standalone = compose(config_name="tune")
+        nested = compose(config_name="tuning-evaluation")
+    standalone.dataset.path = nested.dataset.path = str(data_path)
+
+    search = tuning_spec_from_config(standalone)
+    inner = tuning_evaluation_spec_from_config(nested).inner
+
+    expected = ["matthews_corrcoef", "balanced_accuracy", "roc_auc", "recall"]
+    assert search.scoring[:4] == expected
+    assert "f1" in search.scoring
+    assert inner.scoring == search.scoring
+    assert build_optuna_search(search).scoring == "matthews_corrcoef"
 
 
 def test_factories_preserve_default_cross_validation(data_path: Path) -> None:
@@ -93,6 +110,7 @@ def test_evaluation_tracker_records_effective_cross_validation(
 
     serialized_inner_cv = spec.inner.as_serializable()["cv"]
     assert serialized_inner_cv == repr(spec.inner.cv)
+    assert run.config["inner/search/primary_metric"] == "balanced_accuracy"
     assert run.config["inner/search/cv"] == serialized_inner_cv
     assert run.config["inner/search/n_splits"] == 2
     assert run.config["inner/search/n_fold_repeats"] == 1

@@ -36,7 +36,7 @@ def test_create_boxplot_data_rejects_missing_metric(
 @pytest.mark.parametrize(
     ("metric_args", "metric_label"),
     [
-        pytest.param([], "Balanced Accuracy", id="default-metric"),
+        pytest.param([], "MCC", id="default-metric"),
         pytest.param(["--metric", "test_roc_auc"], "ROC AUC", id="selected-metric"),
     ],
 )
@@ -64,6 +64,8 @@ def test_boxplot_command_saves_labeled_png(
     axes = _new_axes(existing_figures)
     assert axes.has_data()
     assert axes.get_xlabel() == metric_label
+    if metric_label == "MCC":
+        assert axes.get_xlim()[0] <= -0.1
     assert axes.get_ylabel() == "Model"
     assert [tick.get_text() for tick in axes.get_yticklabels()] == ["SVM", "Dummy"]
     assert "3 Outer Folds" in axes.get_title()
@@ -78,12 +80,14 @@ def cv_results_paths(tmp_path: Path) -> list[Path]:
 
     pd.DataFrame(
         {
+            "test_matthews_corrcoef": [0.5, 0.4, 0.6],
             "test_balanced_accuracy": [0.75, 0.70, 0.80],
             "test_roc_auc": [0.90, 0.85, 0.95],
         }
     ).to_csv(svm_path, index=False)
     pd.DataFrame(
         {
+            "test_matthews_corrcoef": [0.0, 0.1, -0.1],
             "test_balanced_accuracy": [0.50, 0.55, 0.45],
             "test_roc_auc": [0.60, 0.65, 0.55],
         }

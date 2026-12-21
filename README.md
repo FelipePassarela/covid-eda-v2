@@ -42,13 +42,13 @@ uv run covid-model eval models/xgboost-tree.joblib
 uv run covid-model explain models/xgboost-tree.joblib --data-path data/interim/test.csv
 ```
 
-`train` usa a partição de treino e salva o pipeline ajustado em `models/`. `eval` usa a partição de teste por padrão e calcula métricas como acurácia balanceada, F1 e ROC AUC. `explain` registra um gráfico beeswarm e a importância média absoluta de cada variável segundo SHAP.
+`train` usa a partição de treino e salva o pipeline ajustado em `models/`. `eval` usa a partição de teste por padrão e apresenta MCC, acurácia balanceada, ROC AUC, recall, precisão e F1, nessa ordem. `explain` registra um gráfico beeswarm e a importância média absoluta de cada variável segundo SHAP.
 
-Os pipelines disponíveis incluem um baseline `dummy`, regressão logística, SVM, XGBoost, LightGBM e CatBoost. Para ajustar o limiar de decisão durante o treinamento, acrescente `tune_threshold=true` ao comando `train`.
+Os pipelines disponíveis incluem um baseline `dummy`, regressão logística, SVM, XGBoost, LightGBM e CatBoost. Para ajustar o limiar de decisão durante o treinamento, acrescente `tune_threshold=true` ao comando `train`. Por padrão, esse ajuste maximiza o MCC por validação cruzada nos dados de treino.
 
 ## 🔍 Busca de hiperparâmetros
 
-`tune` usa validação cruzada estratificada e repetida para buscar hiperparâmetros. O Optuna escolhe a melhor tentativa pela primeira métrica da configuração, `roc_auc` por padrão. `eval-tune` estima o desempenho da busca com validação cruzada aninhada. A busca ocorre nos folds internos estratificados e a avaliação usa os folds externos estratificados e repetidos.
+`tune` usa validação cruzada estratificada e repetida para buscar hiperparâmetros. O Optuna maximiza a média da primeira métrica de `search.scoring`, por padrão o coeficiente de correlação de Matthews (MCC, `matthews_corrcoef`). Quando a classe positiva é majoritária, prever sempre positivo pode produzir F1 alto. Nesse caso, o MCC calculado pelo scikit-learn é zero. `eval-tune` estima o desempenho da busca com validação cruzada aninhada. A busca ocorre nos folds internos estratificados e a avaliação usa os folds externos estratificados e repetidos.
 
 Os exemplos usam `dataset=interim` para reservar `data/interim/test.csv` para a avaliação final. Cada busca é limitada a três tentativas para demonstrar o fluxo. As configurações padrão dos dois comandos usam `dataset=raw`.
 
@@ -71,10 +71,10 @@ O Typer oferece `--install-completion` na CLI de cada pacote para completar os n
 
 Para comparar modelos, salve a tabela `result/outer_cv_report` de cada modelo como CSV, com uma linha por fold externo e uma coluna para a métrica desejada. No modo offline, os campos `columns` e `data` da tabela ficam nos arquivos `outer_cv_report_*.table.json` em `wandb/offline-run-*/files/media/table/result/`.
 
-Passe os CSVs ao `boxplot` para gerar `reports/tuning-evaluation/boxplot.png`.
+Passe os CSVs ao `boxplot` para gerar `reports/tuning-evaluation/boxplot.png`. O gráfico usa `test_matthews_corrcoef` por padrão. Para comparar outra métrica, acrescente, por exemplo, `--metric test_balanced_accuracy`.
 
 ```bash
-uv run covid-tuning boxplot reports/cv/xgboost.csv reports/cv/logistic-regression.csv --metric test_balanced_accuracy
+uv run covid-tuning boxplot reports/cv/xgboost.csv reports/cv/logistic-regression.csv
 ```
 
 ## 📓 Notebooks
