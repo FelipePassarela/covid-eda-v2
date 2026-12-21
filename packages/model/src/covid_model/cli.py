@@ -7,7 +7,8 @@ from omegaconf import DictConfig
 
 from covid_common import paths, prepare_config_for_wandb
 from covid_common.logging import configure_logging, log_config
-from covid_model.eval import evaluate
+from covid_model.eval import EvaluationSpec, evaluate
+from covid_model.eval.result_presenter import present_evaluation_result
 from covid_model.eval.tracking import WandBEvaluationTracker
 from covid_model.explain import ExplainingSpec, explain
 from covid_model.explain.tracking import WandBExplainingTracker
@@ -50,12 +51,14 @@ def _evaluate_model(
     model_path: Path, data_path: Path = paths.INTERIM_TEST_DATA_PATH
 ) -> None:
     configure_logging(paths.LOGS_DIR / "evaluate.log")
+    spec = EvaluationSpec(pipeline_path=model_path, data_path=data_path)
     tracker = WandBEvaluationTracker(
         model_name=model_path.name,
         config={"model_path": model_path, "data_path": data_path},
     )
     with tracker:
-        evaluate(model_path, data_path, tracker=tracker)
+        result = evaluate(spec, tracker)
+    present_evaluation_result(result)
 
 
 @app.command("explain", help="Explain model predictions with SHAP.")

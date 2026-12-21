@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Self
 
 import wandb
@@ -6,6 +5,7 @@ import wandb
 from covid_common.pipeline import unwrap_threshold_model_if_needed
 from covid_model.eval.context import EvaluationContext
 from covid_model.eval.result import EvaluationResult
+from covid_model.eval.spec import EvaluationSpec
 
 
 class WandBEvaluationTracker:
@@ -25,12 +25,12 @@ class WandBEvaluationTracker:
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         self._run.finish()
 
-    def track_spec(self, pipeline_path: Path, data_path: Path) -> None:
+    def track_spec(self, spec: EvaluationSpec) -> None:
         self._run.config.update(
             {
-                "pipeline/path": str(pipeline_path),
-                "pipeline/name": pipeline_path.stem,
-                "data/path": str(data_path),
+                "pipeline/path": str(spec.pipeline_path),
+                "pipeline/name": spec.pipeline_path.stem,
+                "data/path": str(spec.data_path),
             }
         )
 
