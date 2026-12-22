@@ -142,13 +142,19 @@ def _transform_features(preprocessor: Pipeline, X: pd.DataFrame) -> pd.DataFrame
 
 
 def _summarize_features(per_fold: pd.DataFrame, *, n_folds: int) -> pd.DataFrame:
-    summary = per_fold.groupby("feature", as_index=False).agg(
+    # Folds outside the Top-K contribute zero, including folds without a row.
+    top_k_shap = per_fold["mean_abs_shap"].where(per_fold["in_top_k"], 0.0)
+    contributions = per_fold.assign(top_k_shap=top_k_shap)
+    summary = contributions.groupby("feature", as_index=False).agg(
+        top_k_sum=("top_k_shap", "sum"),
         selected_folds=("fold", "size"),
         top_k_folds=("in_top_k", "sum"),
         mean_abs_shap=("mean_abs_shap", "mean"),
         std_abs_shap=("mean_abs_shap", "std"),
     )
+    top_k_importance = summary.pop("top_k_sum") / n_folds
     return summary.assign(
+        top_k_importance=top_k_importance,
         selection_frequency=summary["selected_folds"] / n_folds,
         top_k_frequency=summary["top_k_folds"] / n_folds,
     )

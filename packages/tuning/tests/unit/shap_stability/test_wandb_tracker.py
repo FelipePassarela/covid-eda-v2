@@ -46,8 +46,8 @@ def test_shap_stability_tracker_logs_result_tables(
     assert feature_table.get_column("selection_rank") == [3, 2, 1]
     assert feature_table.get_column("top_k_rank") == [2.5, 2.5, 1]
     assert feature_table.get_column("importance_rank") == [1, 3, 2]
-    assert feature_table.get_column("mean_rank") == pytest.approx(
-        [6.5 / 3, 7.5 / 3, 4 / 3]
+    assert feature_table.get_column("top_k_importance") == pytest.approx(
+        [0.40 / 4, 0.02 / 4, (0.30 + 0.60) / 4]
     )
     run.finish.assert_not_called()
 

@@ -56,6 +56,11 @@ def test_stability_uses_outer_test_rows_and_counts_features_across_all_folds() -
     assert summary.loc["first_only", "mean_abs_shap"] == 4.0
     assert summary.loc["second_only", "top_k_frequency"] == 0.0
 
+    # Only the second fold puts shared in the Top-1. Its first-fold SHAP is excluded.
+    assert summary.loc["shared", "top_k_importance"] == 6.0 / 2
+    assert summary.loc["first_only", "top_k_importance"] == 4.0 / 2
+    assert summary.loc["second_only", "top_k_importance"] == 0.0
+
 
 def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
     X = pd.DataFrame(
@@ -87,6 +92,7 @@ def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
 
     per_feature = stability.per_feature.set_index("feature")
     assert per_feature.loc["peak", "top_k_frequency"] == 1 / 30
+    assert per_feature.loc["peak", "top_k_importance"] == 100 / 30
     short_fold_importances = stability.per_fold.loc[
         stability.per_fold["fold"].eq(short.fold)
     ]
@@ -95,6 +101,13 @@ def test_beeswarm_uses_all_outer_folds_in_its_frequency_labels() -> None:
 
     plot_spec = ShapPlotSpec(top_k=spec.top_k, n_folds=30)
     figures = ShapStabilityFigures.from_result(stability, plot_spec)
+    combined_labels = figures.combined_ranking.axes[0].get_yticklabels()
+    assert [label.get_text() for label in combined_labels] == [
+        "peak",
+        "recurring",
+        "secondary",
+        "low",
+    ]
     labels = figures.sample_beeswarm.axes[0].get_yticklabels()
     assert [label.get_text() for label in reversed(labels)] == [
         "recurring (Top K 28/30 · Selected 28/30)",
