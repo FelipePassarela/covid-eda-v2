@@ -54,7 +54,7 @@ digraph metodologia {
 
 		divisao	[height=0.5,
 
-			label="Holdout",
+			label="Data split",
 
 			pos="185.56,423.32",
 
@@ -96,6 +96,9 @@ digraph metodologia {
 
 		];
 
+        titulo_fold [label="For each split", pos="155,381.32", fontname="Arial Bold",
+            fontsize=13, width=0, height=0, margin="0,0", style=filled,
+            fillcolor=white, color=transparent];
         fim_fold [shape=point, width=0, style=invis, pos="101.56,81"];
 
 
@@ -109,11 +112,11 @@ digraph metodologia {
 
 				label="Training set",
 
-				pos="299.56,336.16",
+				pos="310.56,336.16",
 
 				shape=cylinder,
 
-				width=1.4312];
+				width=1.45];
 
 			teste	[fillcolor="#e3ebf7",
 
@@ -125,7 +128,7 @@ digraph metodologia {
 
 				shape=cylinder,
 
-				width=1.3792];
+				width=1.45];
 
 		}
 
@@ -161,11 +164,11 @@ digraph metodologia {
 
 			label="Hyperparameter tuning",
 
-			pos="299.56,270",
+			pos="310.56,270",
 
 			width=2.3063];
 
-		treino -> busca	[pos="e,299.56,288.18 299.56,314.51 299.56,308.8 299.56,302.53 299.56,296.58"];
+		treino -> busca	[pos="e,310.56,288.18 310.56,314.51 310.56,308.8 310.56,302.53 310.56,296.58"];
 
 		aplicar	[fillcolor="#e3ebf7",
 
@@ -185,13 +188,13 @@ digraph metodologia {
 
 			label="Refitted model",
 
-			pos="299.56,207",
+			pos="310.56,207",
 
 			width=2.275];
 
-		busca -> refit	[pos="e,299.56,225.15 299.56,251.68 299.56,246.23 299.56,240.08 299.56,234.15"];
+		busca -> refit	[pos="e,310.56,225.15 310.56,251.68 310.56,246.23 310.56,240.08 310.56,234.15"];
 
-		refit -> aplicar	[pos="e,268.37,162.15 286.64,188.68 282.53,182.71 277.84,175.9 273.4,169.46"];
+		refit -> aplicar	[pos="e,272.83,162.15 295.15,188.68 290.1,182.68 284.38,175.88 278.3,168.65"];
 
 		aplicar -> metricas	[pos="e,205.56,99.15 237.56,125.68 229.56,119.05 221.56,112.42 212.06,104.54"];
 
@@ -251,18 +254,18 @@ subgraph icone_shap {
 
 		shape=cylinder,
 
-		width=0.9];
+		width=1.45];
 
 	dados -> divisao	[pos="e,185.56,441.5 185.56,467.83 185.56,462.25 185.56,456.14 185.56,450.32"];
 
-	monte_carlo [label="Monte Carlo 30x", pos="50,252.16", width=0, height=0,
+	divisoes [label="30 splits", pos="50,252.16", width=0, height=0,
 		fontname="Arial Bold", margin="0.06,0.08", style=filled, fillcolor=white, color=transparent];
 	fim_fold -> divisao [penwidth=1.5, color="#316985",
 		pos="e,119.56,423.32 101.56,81 101.56,81 66,81 66,81 57,81 50,88 50,97 50,97 50,407.32 50,407.32 50,416.32 57,423.32 66,423.32 66,423.32 110,423.32 110,423.32"];
 
-	divisao -> treino	[pos="e,292.56,357.74 215.56,405.13 236,392.55 264,375.32 285.4,362.15"];
+	divisao -> treino	[pos="e,310.56,357.74 215.56,405.13 240.56,392.66 275.56,375.2 302.96,361.53"];
 
-	divisao -> teste	[pos="e,185.56,357.74 185.56,405.13 185.56,392 185.56,379 185.56,366.1"];
+	divisao -> teste	[pos="e,199.56,357.74 199.56,405.13 199.56,392 199.56,379 199.56,366.1"];
 
 	pipeline -> busca	[pos="e,346.250,288.3 364.075,405 381,380.36 394,342.78 379,315 374,306.02 364,298.62 353.692,292.62"];
 
