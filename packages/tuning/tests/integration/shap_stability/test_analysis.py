@@ -12,6 +12,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
 
 from covid_tuning.eval import OuterFoldResult, TuningEvaluationResult
+from covid_tuning.eval.result import ConfusionMatrix
 from covid_tuning.shap_stability import ShapStabilitySpec, calculate_shap_stability
 from covid_tuning.shap_stability.visualization import ShapPlotSpec, ShapStabilityFigures
 
@@ -235,6 +236,7 @@ def _evaluation_with_folds(*folds: OuterFoldResult) -> TuningEvaluationResult:
         std_train_scores={},
         params_per_fold=[],
         cv_report=pd.DataFrame(),
+        accumulated_confusion_matrix=ConfusionMatrix(0, 0, 0, 0),
         outer_folds=folds,
     )
 

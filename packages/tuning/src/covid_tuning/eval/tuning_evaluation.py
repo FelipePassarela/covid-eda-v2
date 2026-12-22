@@ -10,7 +10,7 @@ from sklearn.metrics import get_scorer
 from sklearn.model_selection import cross_validate
 
 from covid_tuning.common.cross_validation import get_cv_fold_counts
-from covid_tuning.eval.result import TuningEvaluationResult
+from covid_tuning.eval.result import ConfusionMatrix, TuningEvaluationResult
 from covid_tuning.eval.tracking import TuningEvaluationTracker
 from covid_tuning.eval.tuning_evaluation_spec import TuningEvaluationSpec
 from covid_tuning.search.tuning import build_optuna_search
@@ -78,8 +78,9 @@ def _score_best_estimator(
 ) -> dict[str, float]:
     # OptunaSearchCV exposes decision_function even when its pipeline does
     # not. Score the fitted pipeline so sklearn selects a supported method.
-    scorers = {metric: get_scorer(metric) for metric in scoring}
-    return {
-        metric: scorer(search.best_estimator_, X_test, y_test)
-        for metric, scorer in scorers.items()
+    estimator = search.best_estimator_
+    scores = {
+        metric: get_scorer(metric)(estimator, X_test, y_test) for metric in scoring
     }
+    matrix = ConfusionMatrix.from_predictions(y_test, estimator.predict(X_test))
+    return {**scores, **matrix.counts()}

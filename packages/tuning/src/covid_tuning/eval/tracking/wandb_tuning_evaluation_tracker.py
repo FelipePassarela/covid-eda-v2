@@ -7,6 +7,7 @@ from covid_tuning.common.cross_validation import get_cv_fold_counts
 from covid_tuning.common.wand_utils import make_serializable, to_wandb_table
 from covid_tuning.eval.result import TuningEvaluationResult
 from covid_tuning.eval.tuning_evaluation_spec import TuningEvaluationSpec
+from covid_tuning.eval.visualization import plot_confusion_matrix
 from covid_tuning.search.tracking import WandBTuningTracker
 
 
@@ -46,8 +47,10 @@ class WandBTuningEvaluationTracker:
         )
 
     def track_result(self, result: TuningEvaluationResult) -> None:
+        matrix = result.accumulated_confusion_matrix
         self.run.summary.update(
             {
+                **{f"result/{name}": count for name, count in matrix.counts().items()},
                 "result/mean_test_scores": result.mean_test_scores,
                 "result/mean_train_scores": result.mean_train_scores,
                 "result/std_test_scores": result.std_test_scores,
@@ -55,7 +58,17 @@ class WandBTuningEvaluationTracker:
                 "result/params_per_fold": make_serializable(result.params_per_fold),
             }
         )
-        self.run.log({"result/outer_cv_report": to_wandb_table(result.cv_report)})
+        self.run.log(
+            {
+                "result/outer_cv_report": to_wandb_table(result.cv_report),
+                "result/accumulated_confusion_matrix": wandb.Image(
+                    plot_confusion_matrix(matrix, normalized=False)
+                ),
+                "result/normalized_confusion_matrix": wandb.Image(
+                    plot_confusion_matrix(matrix, normalized=True)
+                ),
+            }
+        )
 
     @property
     def run(self) -> wandb.Run:
