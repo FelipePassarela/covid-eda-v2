@@ -7,6 +7,12 @@ from typer.testing import CliRunner
 
 from covid_tuning.cli import app
 
+EVALUATION_LOG_KEYS = {
+    "result/outer_cv_report",
+    "result/accumulated_confusion_matrix",
+    "result/normalized_confusion_matrix",
+}
+
 
 @pytest.mark.parametrize("command", ["tune", "eval-tune"])
 def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
@@ -27,13 +33,13 @@ def test_tuning_subcommands_pass_overrides_and_config_flag_to_hydra(
     [
         pytest.param(
             ["shap_stability.enabled=false"],
-            [{"result/outer_cv_report"}],
+            [EVALUATION_LOG_KEYS],
             id="disabled",
         ),
         pytest.param(
             ["shap_stability.top_k=2"],
             [
-                {"result/outer_cv_report"},
+                EVALUATION_LOG_KEYS,
                 {
                     "result/shap_stability/per_fold",
                     "result/shap_stability/per_feature",
@@ -72,7 +78,7 @@ def test_eval_tune_logs_shap_results_in_the_evaluation_run_when_enabled(
         "outer_cv.n_jobs=1",
         *shap_overrides,
     ]
-    run = Mock(config={})
+    run = Mock(config={}, summary={})
 
     with (
         patch("covid_tuning.cli.configure_logging"),
@@ -84,4 +90,8 @@ def test_eval_tune_logs_shap_results_in_the_evaluation_run_when_enabled(
     init.assert_called_once()
     logged_groups = [set(call.args[0]) for call in run.log.call_args_list]
     assert logged_groups == expected_log_groups
+    report = run.log.call_args_list[0].args[0]["result/outer_cv_report"]
+    for key in ("tn", "fp", "fn", "tp"):
+        column = report.columns.index(f"test_{key}")
+        assert run.summary[f"result/{key}"] == sum(row[column] for row in report.data)
     run.finish.assert_called_once()
