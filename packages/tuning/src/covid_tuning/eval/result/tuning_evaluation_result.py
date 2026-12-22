@@ -3,6 +3,7 @@ from typing import Any, Self
 
 import pandas as pd
 
+from covid_tuning.eval.result.confusion_matrix import ConfusionMatrix
 from covid_tuning.eval.result.outer_cv_report import OuterCVReport
 from covid_tuning.eval.result.outer_fold_result import (
     OuterFoldResult,
@@ -20,6 +21,7 @@ class TuningEvaluationResult:
     std_train_scores: dict[str, float]
     params_per_fold: list[dict[str, Any]]
     cv_report: pd.DataFrame
+    accumulated_confusion_matrix: ConfusionMatrix
     outer_folds: tuple[OuterFoldResult, ...] = ()
 
     @classmethod
@@ -46,5 +48,6 @@ class TuningEvaluationResult:
             std_train_scores=outer_cv_report.std_train_scores(),
             params_per_fold=outer_cv_report.params_per_fold(),
             cv_report=outer_cv_report.to_dataframe(),
+            accumulated_confusion_matrix=outer_cv_report.accumulated_confusion_matrix(),
             outer_folds=outer_folds,
         )

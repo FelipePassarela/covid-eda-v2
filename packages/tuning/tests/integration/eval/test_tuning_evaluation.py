@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, Mock, patch
 import numpy as np
 import pandas as pd
 from omegaconf import DictConfig
+from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import cross_validate
 from sklearn.utils.validation import check_is_fitted
 
@@ -19,10 +20,31 @@ def test_evaluate_tuning_returns_fitted_outer_folds(
     classification_df: pd.DataFrame,
 ) -> None:
     X, y = split_features_and_target(classification_df)
+    # Replaying predict must reproduce the stratified dummy's original predictions.
+    evaluation_spec.inner.pipeline.set_params(clf__random_state=42)
     result = evaluate_tuning(evaluation_spec, tracker=MagicMock(), X=X, y=y)
 
     _assert_evaluation_result(result, evaluation_spec)
     _assert_outer_fold_results(result, evaluation_spec, X, y)
+    _assert_outer_confusion_counts(result, X, y, evaluation_spec.outer_cv.n_repeats)
+
+
+def _assert_outer_confusion_counts(
+    result: TuningEvaluationResult, X: pd.DataFrame, y: pd.Series, repeats: int
+) -> None:
+    expected = np.zeros((2, 2), dtype=int)
+    columns = ["test_tn", "test_fp", "test_fn", "test_tp"]
+    counts = result.cv_report[columns].to_numpy()
+    for fold, row in zip(result.outer_folds, counts, strict=True):
+        actual = y.iloc[fold.test_indices]
+        predicted = fold.pipeline.predict(X.iloc[fold.test_indices])
+        fold_counts = confusion_matrix(actual, predicted, labels=[0, 1])
+        np.testing.assert_array_equal(row, fold_counts.ravel())
+        expected += fold_counts
+
+    accumulated = result.accumulated_confusion_matrix.as_array()
+    np.testing.assert_array_equal(accumulated, expected)
+    assert accumulated.sum() == len(y) * repeats
 
 
 def test_evaluate_tuning_computes_metrics_with_proba_or_decision_function(
