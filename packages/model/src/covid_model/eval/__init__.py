@@ -1,4 +1,5 @@
 from .evaluate import evaluate
-from .wandb_tracker import WandBEvaluationTracker
+from .result import EvaluationResult
+from .spec import EvaluationSpec
 
-__all__ = ["WandBEvaluationTracker", "evaluate"]
+__all__ = ["EvaluationResult", "EvaluationSpec", "evaluate"]

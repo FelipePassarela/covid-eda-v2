@@ -10,18 +10,20 @@ from covid_common.shap import (
     model_for_shap,
 )
 from covid_model.explain.result import ExplainingResult
-from covid_model.explain.shap_plot import plot_shap_explanation
 from covid_model.explain.spec import ExplainingSpec
-from covid_model.explain.tracker import ExplainingTracker
+from covid_model.explain.tracking import ExplainingTracker
+from covid_model.explain.visualization import BeeswarmPlot
 
 
-def explain(spec: ExplainingSpec, tracker: ExplainingTracker) -> None:
+def explain(spec: ExplainingSpec, tracker: ExplainingTracker) -> ExplainingResult:
     tracker.track_spec(spec)
     result = _explain(spec)
-    try:
-        tracker.track_result(result)
-    finally:
-        result.close_plot()
+    tracker.track_result(result)
+
+    plot = BeeswarmPlot(max_display=spec.max_display)
+    figure = plot.draw(result.explanation)
+    tracker.track_beeswarm(figure)
+    return result
 
 
 def _explain(spec: ExplainingSpec) -> ExplainingResult:
@@ -35,13 +37,10 @@ def _explain(spec: ExplainingSpec) -> ExplainingResult:
     explanation = create_shap_explanation(X_background, X_foreground, shap_model)
     importances = calculate_shap_importances(explanation)
 
-    beeswarm_plot = plot_shap_explanation(explanation, max_display=spec.max_display)
-
     return ExplainingResult(
         X_foreground=X_foreground,
         X_background=X_background,
         pipeline=pipeline,
         importances=importances,
         explanation=explanation,
-        beeswarm_plot=beeswarm_plot,
     )

@@ -9,7 +9,7 @@ from covid_tuning.search.result import TuningResult
 from covid_tuning.search.tuning_spec import TuningSpec
 
 
-class WAndBTuningTracker:
+class WandBTuningTracker:
     def __init__(self, config: dict[str, Any]) -> None:
         self._run_name = config["name"]
         self._run: wandb.Run | None = None
@@ -33,7 +33,7 @@ class WAndBTuningTracker:
         if not self._run:
             raise RuntimeError("This class must be used as a context manager.")
 
-        WAndBTuningTracker.track_spec_for_run(self._run, spec)
+        WandBTuningTracker.track_spec_for_run(self._run, spec)
 
     @staticmethod
     def track_spec_for_run(run: wandb.Run, spec: TuningSpec, group: str = "") -> None:

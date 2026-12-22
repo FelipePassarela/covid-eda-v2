@@ -1,12 +1,13 @@
 from typing import Self
 
 import wandb
+from matplotlib.figure import Figure
 
 from covid_model.explain.result import ExplainingResult
 from covid_model.explain.spec import ExplainingSpec
 
 
-class WandbExplainingTracker:
+class WandBExplainingTracker:
     def __init__(self, run_name: str) -> None:
         self._run_name = run_name
 
@@ -41,9 +42,7 @@ class WandbExplainingTracker:
                 "data/foreground/n_features": result.X_foreground.shape[1],
             }
         )
-        self._run.log(
-            {
-                "shap/beeswarm": wandb.Image(result.beeswarm_plot),
-                "shap/importances": wandb.Table(data=result.importances),
-            }
-        )
+        self._run.log({"shap/importances": wandb.Table(data=result.importances)})
+
+    def track_beeswarm(self, figure: Figure) -> None:
+        self._run.log({"shap/beeswarm": wandb.Image(figure)})

@@ -1,22 +1,35 @@
+from io import BytesIO
 from unittest.mock import patch
 
 import pytest
-import shap
 from matplotlib import pyplot as plt
 from shap import Explanation
 
-from covid_model.explain.shap_plot import plot_shap_explanation
+from covid_model.explain.visualization import BeeswarmPlot
 
 
-@pytest.mark.parametrize("max_display", [2, 25])
-def test_plot_creates_figure_without_displaying_it(
+@pytest.mark.parametrize("max_display", [1, 2, 25])
+def test_beeswarm_returns_a_renderable_figure_without_opening_a_window(
     explanation: Explanation, max_display: int, existing_figures: set[int]
 ) -> None:
-    patch_target = "covid_model.explain.shap_plot.shap.plots.beeswarm"
-    with patch(patch_target, wraps=shap.plots.beeswarm) as beeswarm:
-        figure = plot_shap_explanation(explanation, max_display=max_display)
+    plot = BeeswarmPlot(max_display=max_display)
+    figure = plot.draw(explanation)
 
-    beeswarm.assert_called_once_with(explanation, show=False, max_display=max_display)
-    assert figure.number not in existing_figures
-    assert plt.fignum_exists(figure.number)
-    assert figure.axes
+    assert len(figure.axes[0].get_yticklabels()) == min(
+        max_display, explanation.values.shape[1]
+    )
+    output = BytesIO()
+    figure.savefig(output, format="png")
+    assert output.getvalue().startswith(b"\x89PNG")
+    assert set(plt.get_fignums()) == existing_figures
+
+
+def test_drawing_failure_leaves_pyplot_untouched(
+    explanation: Explanation, existing_figures: set[int]
+) -> None:
+    with (
+        patch("shap.plots.beeswarm", side_effect=RuntimeError("drawing failed")),
+        pytest.raises(RuntimeError, match="drawing failed"),
+    ):
+        BeeswarmPlot(max_display=2).draw(explanation)
+    assert set(plt.get_fignums()) == existing_figures

@@ -5,19 +5,22 @@ import numpy as np
 import pandas as pd
 import pytest
 from imblearn.pipeline import Pipeline
+from typer.testing import CliRunner
 
 from covid_common.feature import TARGET
-from covid_model.eval import evaluate
+from covid_model.cli import app
+from covid_model.eval import EvaluationSpec, evaluate
 from covid_model.eval.context import EvaluationContext
 from covid_model.eval.result import EvaluationResult
-from covid_model.eval.tracker import EvaluationTracker
-from covid_model.eval.wandb_tracker import WandBEvaluationTracker
+from covid_model.eval.tracking import EvaluationTracker, WandBEvaluationTracker
 
 
 def test_evaluate_tracks_inputs_and_results_in_order(
     evaluated_tracker: MagicMock, pipeline_path: Path, data_path: Path
 ) -> None:
-    evaluated_tracker.track_spec.assert_called_once_with(pipeline_path, data_path)
+    evaluated_tracker.track_spec.assert_called_once_with(
+        EvaluationSpec(pipeline_path, data_path)
+    )
     evaluated_tracker.track_context.assert_called_once()
     evaluated_tracker.track_result.assert_called_once()
     tracked_events = [event[0] for event in evaluated_tracker.mock_calls]
@@ -41,12 +44,17 @@ def test_evaluate_loads_data_and_fitted_pipeline(
     )
 
 
-def test_evaluate_tracks_predictions_and_positive_class_scores(
-    evaluated_tracker: MagicMock,
+def test_evaluate_returns_predictions_and_positive_class_scores(
+    pipeline_path: Path,
+    data_path: Path,
+    capsys: pytest.CaptureFixture[str],
     fitted_pipeline: Pipeline,
     classification_df: pd.DataFrame,
 ) -> None:
-    result: EvaluationResult = evaluated_tracker.track_result.call_args.args[0]
+    tracker = MagicMock(spec=EvaluationTracker)
+    result = evaluate(EvaluationSpec(pipeline_path, data_path), tracker)
+    tracker.track_result.assert_called_once_with(result)
+    assert capsys.readouterr().out == ""
     features = classification_df.drop(columns=TARGET)
     expected_target = classification_df[TARGET]
     expected_predictions = pd.Series(
@@ -76,16 +84,24 @@ def test_wandb_reports_negative_mcc_and_secondary_scores() -> None:
     assert run.summary["result/f1"] == 0
 
 
-def test_evaluate_prints_metrics_and_confusion_matrix(
-    pipeline_path: Path,
-    data_path: Path,
-    capsys: pytest.CaptureFixture[str],
+def test_eval_cli_prints_metrics_and_confusion_matrix(
+    pipeline_path: Path, data_path: Path
 ) -> None:
-    tracker = MagicMock(spec=EvaluationTracker)
+    run = MagicMock(config={}, summary={})
+    with (
+        patch("covid_model.cli.configure_logging"),
+        patch("wandb.init", return_value=run),
+        patch("wandb.plot.confusion_matrix"),
+    ):
+        invocation = CliRunner().invoke(
+            app, ["eval", str(pipeline_path), "--data-path", str(data_path)]
+        )
 
-    evaluate(pipeline_path, data_path, tracker)
-
-    output = capsys.readouterr().out
+    assert invocation.exit_code == 0, invocation.exception
+    assert run.config["pipeline/path"] == str(pipeline_path)
+    assert run.config["data/path"] == str(data_path)
+    run.finish.assert_called_once()
+    output = invocation.output
     assert output.splitlines()[1].split() == [
         "matthews_corrcoef",
         "balanced_accuracy",
@@ -116,9 +132,11 @@ def test_evaluate_propagates_missing_file_errors_without_tracking_results(
     tracker = MagicMock(spec=EvaluationTracker)
 
     with pytest.raises(FileNotFoundError):
-        evaluate(pipeline_path, data_path, tracker)
+        evaluate(EvaluationSpec(pipeline_path, data_path), tracker)
 
-    assert tracker.mock_calls == [call.track_spec(pipeline_path, data_path)]
+    assert tracker.mock_calls == [
+        call.track_spec(EvaluationSpec(pipeline_path, data_path))
+    ]
 
 
 def test_evaluate_rejects_data_without_target(
@@ -128,7 +146,7 @@ def test_evaluate_rejects_data_without_target(
     tracker = MagicMock(spec=EvaluationTracker)
 
     with pytest.raises(KeyError, match=TARGET):
-        evaluate(pipeline_path, data_path, tracker)
+        evaluate(EvaluationSpec(pipeline_path, data_path), tracker)
 
     tracker.track_context.assert_not_called()
     tracker.track_result.assert_not_called()

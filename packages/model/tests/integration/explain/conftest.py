@@ -5,7 +5,7 @@ import pytest
 
 from covid_model.explain import ExplainingSpec, explain
 from covid_model.explain.result import ExplainingResult
-from covid_model.explain.tracker import ExplainingTracker
+from covid_model.explain.tracking import ExplainingTracker
 
 
 @pytest.fixture()
@@ -18,5 +18,4 @@ def explaining_result(
     explaining_spec: ExplainingSpec, existing_figures: set[int]
 ) -> ExplainingResult:
     tracker = MagicMock(spec=ExplainingTracker)
-    explain(explaining_spec, tracker)
-    return tracker.track_result.call_args.args[0]
+    return explain(explaining_spec, tracker)

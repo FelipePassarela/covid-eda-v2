@@ -1,4 +1,4 @@
-from .spec import TrainingSpec
-from .train import fit, tune_threshold
+from .spec import ThresholdTuningSpec, TrainingSpec
+from .train import train
 
-__all__ = ["TrainingSpec", "fit", "tune_threshold"]
+__all__ = ["ThresholdTuningSpec", "TrainingSpec", "train"]

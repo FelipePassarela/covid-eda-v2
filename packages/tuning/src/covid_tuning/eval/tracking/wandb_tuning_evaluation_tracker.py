@@ -7,7 +7,7 @@ from covid_tuning.common.cross_validation import get_cv_fold_counts
 from covid_tuning.common.wand_utils import make_serializable, to_wandb_table
 from covid_tuning.eval.result import TuningEvaluationResult
 from covid_tuning.eval.tuning_evaluation_spec import TuningEvaluationSpec
-from covid_tuning.search.tracking import WAndBTuningTracker
+from covid_tuning.search.tracking import WandBTuningTracker
 
 
 class WandBTuningEvaluationTracker:
@@ -35,7 +35,7 @@ class WandBTuningEvaluationTracker:
             run.finish()
 
     def track_spec(self, spec: TuningEvaluationSpec) -> None:
-        WAndBTuningTracker.track_spec_for_run(self.run, spec.inner, group="inner")
+        WandBTuningTracker.track_spec_for_run(self.run, spec.inner, group="inner")
         n_splits_per_repeat, n_repeats = get_cv_fold_counts(spec.outer_cv)
         self.run.config.update(
             {

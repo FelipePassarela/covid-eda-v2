@@ -9,7 +9,7 @@ from sklearn.model_selection import TunedThresholdClassifierCV
 from covid_common.config_adapter import get_wandb_run_group
 
 
-class WAndBTrainingTracker:
+class WandBTrainingTracker:
     def __init__(self, config: dict) -> None:
         self._config = config
 
