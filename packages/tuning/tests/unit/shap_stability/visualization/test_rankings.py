@@ -26,7 +26,7 @@ def test_importance_includes_rare_feature_before_display_limit(
     assert _bar_widths(importance) == pytest.approx([0.4, 0.3])
 
 
-def test_combined_ranking_aligns_all_panels_by_mean_rank(
+def test_combined_ranking_aligns_all_panels_by_top_k_importance(
     stability_result: ShapStabilityResult,
 ) -> None:
     plot = CombinedRankingPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=2))
@@ -41,13 +41,30 @@ def test_combined_ranking_aligns_all_panels_by_mean_rank(
     assert _bar_widths(shap) == pytest.approx([0.3, 0.4])
 
 
+def test_combined_ranking_breaks_score_ties_by_top_k_then_selection(
+    stability_result: ShapStabilityResult,
+) -> None:
+    features = stability_result.per_feature.assign(
+        top_k_importance=0.1,
+        top_k_frequency=[0.5, 0.25, 0.25],
+        selection_frequency=[0.5, 1.0, 0.75],
+    )
+    plot = CombinedRankingPlot(ShapPlotSpec(top_k=1, n_folds=4, max_display=2))
+    figure = plot.draw(features)
+    labels = figure.axes[0].get_yticklabels()
+    assert [label.get_text() for label in labels] == ["locus_c", "locus_b"]
+
+
 @pytest.mark.parametrize("plot_type", [ImportanceRankingPlot, CombinedRankingPlot])
 def test_equal_indicators_use_feature_name_for_display(
     stability_result: ShapStabilityResult,
     plot_type: type[ImportanceRankingPlot] | type[CombinedRankingPlot],
 ) -> None:
     tied = stability_result.per_feature.assign(
-        selection_frequency=0.5, top_k_frequency=0.25, mean_abs_shap=0.0
+        selection_frequency=0.5,
+        top_k_frequency=0.25,
+        mean_abs_shap=0.0,
+        top_k_importance=0.0,
     )
     plot = plot_type(ShapPlotSpec(top_k=1, n_folds=4, max_display=1))
     figure = plot.draw(rank_features(tied))

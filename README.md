@@ -67,9 +67,11 @@ Cada gráfico mostra até 20 variáveis por padrão. Os três rankings são calc
 | --- | --- |
 | `feature_frequencies` | Frequência no Top-K em ordem decrescente, seguida pela frequência de seleção. Ambas usam todos os folds externos. |
 | `importance_ranking` | Média de SHAP absoluto em ordem decrescente, considerando somente os folds em que a variável foi selecionada. Os rótulos indicam quantos desses folds houve sobre o total. |
-| `combined_ranking` | Média das três posições em ordem crescente. Os painéis mostram as duas frequências e a importância nas escalas originais. |
+| `combined_ranking` | Contribuição SHAP no Top-K em ordem decrescente. Os painéis mostram as duas frequências e a importância nas escalas originais. |
 
-Em `per_feature`, cada indicador recebe posição 1 para o maior valor e a posição média em caso de empate. O combinado usa `mean_rank = (selection_rank + top_k_rank + importance_rank) / 3`. Por exemplo, duas variáveis empatadas em segundo e terceiro recebem 2,5 nesse indicador. O nome da variável resolve empates finais de exibição em ordem alfabética. As duas frequências são relacionadas, pois entrar no Top-K exige seleção.
+A coluna `top_k_importance` de `per_feature` substitui `mean_rank`. Para cada variável, somamos as médias de |SHAP| dos folds em que ela entrou no Top-K e dividimos pelo número total de folds externos. Folds em que a variável ficou fora do Top-K ou não foi selecionada contribuem com zero. Por exemplo, se as únicas presenças no Top-10 tiveram médias de 0,06 e 0,03 em uma execução com 30 folds, a pontuação é (0,06 + 0,03) / 30 = 0,003.
+
+O terceiro painel continua mostrando a média de |SHAP| em todos os folds que selecionaram a variável. A ordenação combinada usa a pontuação acima e desempata pela maior frequência no Top-K, depois pela maior frequência de seleção e por fim pelo nome em ordem alfabética. As três posições individuais continuam disponíveis na tabela, com posição média nos empates.
 
 As figuras complementares seguem a ordem de `feature_frequencies`. O gráfico `feature_importance` mostra a distribuição da média de `|SHAP|` nos folds em que a variável foi selecionada. Usa violinos com caixa interna para pelo menos três observações com variação e traços nos demais casos. O `fold_heatmap` mostra a importância em cada fold, com células cinza quando a variável ficou de fora e pontos que marcam o Top-K.
 

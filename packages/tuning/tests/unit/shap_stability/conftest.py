@@ -34,6 +34,7 @@ def stability_result() -> ShapStabilityResult:
             "std_abs_shap",
         ],
     )
+    per_feature["top_k_importance"] = [0.40 / 4, 0.02 / 4, (0.30 + 0.60) / 4]
     per_sample = pd.DataFrame(
         [
             (0, "locus_a", -0.20, 2, 15.0),

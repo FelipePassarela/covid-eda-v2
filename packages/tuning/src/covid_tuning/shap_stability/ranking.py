@@ -11,7 +11,7 @@ def select_features_by_frequency(
 
 
 def rank_features(summary: pd.DataFrame) -> pd.DataFrame:
-    """Give each indicator equal weight, sharing tied positions before averaging."""
+    """Report individual indicator ranks with shared positions for ties."""
     selection = summary["selection_frequency"].rank(method="average", ascending=False)
     top_k = summary["top_k_frequency"].rank(method="average", ascending=False)
     importance = summary["mean_abs_shap"].rank(method="average", ascending=False)
@@ -19,7 +19,6 @@ def rank_features(summary: pd.DataFrame) -> pd.DataFrame:
         selection_rank=selection,
         top_k_rank=top_k,
         importance_rank=importance,
-        mean_rank=(selection + top_k + importance) / 3,
     )
 
 
@@ -29,7 +28,10 @@ def select_features_by_importance(
     return per_feature.sort_values(["importance_rank", "feature"]).head(max_display)
 
 
-def select_features_by_mean_rank(
+def select_features_by_top_k_importance(
     per_feature: pd.DataFrame, *, max_display: int
 ) -> pd.DataFrame:
-    return per_feature.sort_values(["mean_rank", "feature"]).head(max_display)
+    return per_feature.sort_values(
+        ["top_k_importance", "top_k_frequency", "selection_frequency", "feature"],
+        ascending=[False, False, False, True],
+    ).head(max_display)
