@@ -1,4 +1,5 @@
 _target_: sklearn.feature_selection.SelectKBest
 score_func:
-  _target_: sklearn.feature_selection.chi2
+  _target_: sklearn.feature_selection.mutual_info_classif
   _partial_: true
+  discrete_features: true
