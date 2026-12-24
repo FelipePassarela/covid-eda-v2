@@ -27,7 +27,7 @@ def test_tuning_spec_accepts_optuna_distributions(tmp_path: Path) -> None:
         data_path=_write_data_file(tmp_path),
     )
 
-    assert spec.scoring == ["matthews_corrcoef"]
+    assert spec.primary_metric == "neg_log_loss"
     assert spec.param_distributions == {"clf__strategy": distribution}
     assert spec.model_dump()["param_distributions"] == {
         "clf__strategy": repr(distribution)

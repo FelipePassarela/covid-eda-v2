@@ -1,5 +1,6 @@
 n_splits: 5
 scoring:
+  - neg_log_loss
   - matthews_corrcoef
   - balanced_accuracy
   - roc_auc
@@ -7,4 +8,3 @@ scoring:
   - precision
   - f1
   - average_precision
-  - neg_log_loss

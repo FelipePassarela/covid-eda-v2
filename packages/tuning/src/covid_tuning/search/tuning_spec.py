@@ -27,9 +27,7 @@ class TuningSpec(BaseModel):
     cv: TuningCV
     optuna_seed: RandomSeed = RANDOM_STATE
     n_jobs: Literal[-1] | PositiveInt | None = None
-    scoring: list[str] = Field(
-        default_factory=lambda: ["matthews_corrcoef"], min_length=1
-    )
+    scoring: list[str] = Field(default_factory=lambda: ["neg_log_loss"], min_length=1)
     data_path: FilePath
 
     @property

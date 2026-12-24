@@ -41,7 +41,7 @@ def evaluation_scoring_spec(
     classifier, parameter, value = request.param
     metrics = ["matthews_corrcoef", "balanced_accuracy", "roc_auc", "average_precision"]
     if hasattr(classifier, "predict_proba"):
-        metrics.append("neg_log_loss")
+        metrics.insert(0, "neg_log_loss")
 
     inner_cv = StratifiedKFold(n_splits=2, shuffle=True, random_state=RANDOM_STATE)
     inner = TuningSpec(

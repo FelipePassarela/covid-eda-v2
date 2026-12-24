@@ -50,7 +50,9 @@ Os pipelines com `SelectKBest` usam informação mútua discreta (`mutual_info_c
 
 ## 🔍 Busca de hiperparâmetros
 
-`tune` usa validação cruzada estratificada e repetida para buscar hiperparâmetros. O Optuna maximiza a média da primeira métrica de `search.scoring`, por padrão o coeficiente de correlação de Matthews (MCC, `matthews_corrcoef`). Quando a classe positiva é majoritária, prever sempre positivo pode produzir F1 alto. Nesse caso, o MCC calculado pelo scikit-learn é zero. `eval-tune` estima o desempenho da busca com validação cruzada aninhada. A busca ocorre nos folds internos estratificados e a avaliação usa os folds externos estratificados e repetidos.
+`tune` usa validação cruzada estratificada e repetida para buscar hiperparâmetros. O Optuna maximiza a média da primeira métrica de `search.scoring`. Por padrão, maximizar `neg_log_loss` equivale a minimizar o log-loss das probabilidades previstas. Nos relatórios, valores de `neg_log_loss` mais próximos de zero indicam melhor desempenho.
+
+`eval-tune` estima o desempenho da busca com validação cruzada aninhada. A busca ocorre nos folds internos estratificados. Nos folds externos estratificados e repetidos, todas as métricas de `search.scoring` são avaliadas. O coeficiente de correlação de Matthews (MCC, `matthews_corrcoef`) continua sendo a métrica principal de classificação e o objetivo padrão do ajuste opcional de limiar em `train`. Quando a classe positiva é majoritária, prever sempre positivo pode produzir F1 alto. Nesse caso, o MCC calculado pelo scikit-learn é zero.
 
 Os exemplos usam `dataset=interim` para reservar `data/interim/test.csv` para a avaliação final. Cada busca é limitada a três tentativas para demonstrar o fluxo. As configurações padrão dos dois comandos usam `dataset=raw`.
 
