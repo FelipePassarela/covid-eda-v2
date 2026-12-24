@@ -46,6 +46,8 @@ uv run covid-model explain models/xgboost-tree.joblib --data-path data/interim/t
 
 Os pipelines disponíveis incluem um baseline `dummy`, regressão logística, SVM, XGBoost, LightGBM e CatBoost. Para ajustar o limiar de decisão durante o treinamento, acrescente `tune_threshold=true` ao comando `train`. Por padrão, esse ajuste maximiza o MCC nos dados de treino com 5 repetições de 5 folds estratificados. Use `tuning_scoring` para alterar a métrica e `threshold_cv.n_splits`, `threshold_cv.n_repeats`, `threshold_cv.n_jobs` e `seed` para configurar a validação cruzada.
 
+Os pipelines com `SelectKBest` usam informação mútua discreta (`mutual_info_classif(discrete_features=True)`) para pontuar os genótipos após a imputação. A quantidade de variantes depende do pipeline. Por exemplo, `xgboost-selectk` seleciona 50 variantes e `xgboost-selectk-mrmr` pré-seleciona 250 antes do mRMR.
+
 ## 🔍 Busca de hiperparâmetros
 
 `tune` usa validação cruzada estratificada e repetida para buscar hiperparâmetros. O Optuna maximiza a média da primeira métrica de `search.scoring`, por padrão o coeficiente de correlação de Matthews (MCC, `matthews_corrcoef`). Quando a classe positiva é majoritária, prever sempre positivo pode produzir F1 alto. Nesse caso, o MCC calculado pelo scikit-learn é zero. `eval-tune` estima o desempenho da busca com validação cruzada aninhada. A busca ocorre nos folds internos estratificados e a avaliação usa os folds externos estratificados e repetidos.
