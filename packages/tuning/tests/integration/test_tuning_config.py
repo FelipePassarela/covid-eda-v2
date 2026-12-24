@@ -1,6 +1,7 @@
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import pytest
 from catboost import CatBoostClassifier
 from hydra import compose, initialize_config_module
 from omegaconf import DictConfig
@@ -10,6 +11,7 @@ from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold
 
 from covid_common.feature import MRMRSelector
 from covid_common.seed import RANDOM_STATE
+from covid_tuning.eval import TuningEvaluationSpec
 from covid_tuning.eval.tracking import WandBTuningEvaluationTracker
 from covid_tuning.eval.tuning_evaluation_spec_factory import (
     tuning_evaluation_spec_from_config,
@@ -52,7 +54,7 @@ def test_search_can_opt_into_the_selectk_distribution(data_path: Path) -> None:
     assert isinstance(spec.param_distributions["selector__k"], IntDistribution)
 
 
-def test_default_searches_prioritize_mcc(data_path: Path) -> None:
+def test_default_searches_optimize_log_loss_and_keep_mcc(data_path: Path) -> None:
     with initialize_config_module(config_module="covid_tuning.conf", version_base=None):
         standalone = compose(config_name="tune")
         nested = compose(config_name="tuning-evaluation")
@@ -61,11 +63,43 @@ def test_default_searches_prioritize_mcc(data_path: Path) -> None:
     search = tuning_spec_from_config(standalone)
     inner = tuning_evaluation_spec_from_config(nested).inner
 
-    expected = ["matthews_corrcoef", "balanced_accuracy", "roc_auc", "recall"]
-    assert search.scoring[:4] == expected
+    assert search.scoring[:2] == ["neg_log_loss", "matthews_corrcoef"]
     assert "f1" in search.scoring
     assert inner.scoring == search.scoring
-    assert build_optuna_search(search).scoring == "matthews_corrcoef"
+    assert build_optuna_search(search).scoring == "neg_log_loss"
+    assert build_optuna_search(inner).scoring == "neg_log_loss"
+
+
+@pytest.mark.parametrize(
+    ("overrides", "objective"),
+    [
+        ([], "neg_log_loss"),
+        (["search.scoring=[matthews_corrcoef,neg_log_loss]"], "matthews_corrcoef"),
+    ],
+)
+def test_tracker_records_optuna_objective(
+    data_path: Path, overrides: list[str], objective: str
+) -> None:
+    with initialize_config_module(config_module="covid_tuning.conf", version_base=None):
+        config = compose(config_name="tuning-evaluation", overrides=overrides)
+    config.dataset.path = str(data_path)
+    spec = tuning_evaluation_spec_from_config(config)
+    run = _track_evaluation_spec(spec)
+
+    assert build_optuna_search(spec.inner).scoring == objective
+    assert run.config["inner/search/primary_metric"] == objective
+
+
+def _track_evaluation_spec(spec: TuningEvaluationSpec) -> Mock:
+    run = Mock(config={})
+
+    with (
+        patch("wandb.init", return_value=run),
+        WandBTuningEvaluationTracker(config={}) as tracker,
+    ):
+        tracker.track_spec(spec)
+
+    return run
 
 
 def test_factories_preserve_default_cross_validation(data_path: Path) -> None:
@@ -100,13 +134,7 @@ def test_evaluation_tracker_records_effective_cross_validation(
     seed = 73
     nested_tuning_config.seed = seed
     spec = tuning_evaluation_spec_from_config(nested_tuning_config)
-    run = Mock(config={})
-
-    with (
-        patch("wandb.init", return_value=run),
-        WandBTuningEvaluationTracker(config={}) as tracker,
-    ):
-        tracker.track_spec(spec)
+    run = _track_evaluation_spec(spec)
 
     serialized_inner_cv = spec.inner.as_serializable()["cv"]
     assert serialized_inner_cv == repr(spec.inner.cv)
